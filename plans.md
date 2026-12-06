@@ -933,11 +933,10 @@
 - [ ] P146-1: allowlist を 52 件から 100 件以上へ拡大する
 - [ ] P146-2: 決定的なケースのみを採用し、除外ルールを維持する
 - [ ] P146-3: `cabal run quality-gate` と `cabal run -v0 run-cpython-test` を 0 failed で固定する
-- 進捗: allowlist は 52 件から 81 件へ拡張。反復 iteration limit（2000 回）を撤去し、16/8/2 進リテラル（`ScanRadixInteger`）に対応して `test_int_literal` 6 件を追加した。ドライバのメソッド抽出は前方一致から「メソ名直後の文字が `(`」の厳密一致に修正済み。
+- 進捗: allowlist は 52 件から 85 件へ拡張。反復 iteration limit（2000 回）を撤去し、16/8/2 進リテラル（`ScanRadixInteger`）に対応して `test_int_literal` 6 件を追加した。ドライバのメソッド抽出は前方一致から「メソ名直後の文字が `(`」の厳密一致に修正済み。`raise <exc> from <cause>` を実装し、cause が例外クラスの場合は CPython の `do_raise` に合わせて引数なしインスタンス化する `InstantiateTopIfClass` 命令を追加した。`IndexError` / `KeyError` / `ZeroDivisionError` / `SyntaxError` のコンストラクタとプレフィックスに対応した。
 - 調査済みのギャップ（一部は対応済み）:
-  - 対応済み: 16/8/2 進リテラル、反復 iteration limit 撤去
+  - 対応済み: 16/8/2 進リテラル、反復 iteration limit 撤去、`raise ... from` 句、追加例外クラス
   - 対応済み（shim）: `import types` を `cpython-shim/types.py` で解決（本体 `types.py` の async def パース失敗を回避）
-  - 未対応: `IndexError` / `KeyError` / `ZeroDivisionError` / `SyntaxError` のコンストラクタ（`raise IndexError("x")` が "undefined function" になる。`exceptionClassToPrefix` と `ExecutePendingExceptionInstruction.normalizeErrorType` へのエントリ追加が必要）
   - 未対応: dict 内包表記、bool が int と同一表現（`assertIsNot(int(True), True)` 系が失敗）、スライス代入がエイリアスへ反映されない → 該当テストは当面除外
 - 全量探索: `third_party/cpython/Lib/test` 全体（406 ファイル・約 16,700 メソッド）をドライバで一括実行し、PASS かつ決定的なものののみを採用する方針。ヘルパー/クラス属性依存・`test.support` 依存・非決定的（時刻/乱数/OS/ネットワーク）なものは除外。
 

@@ -97,3 +97,5 @@ third_party/cpython/Lib/test/test_raise.py::TestRaise::test_invalid_reraise
 third_party/cpython/Lib/test/test_raise.py::TestRaise::test_erroneous_exception
 third_party/cpython/Lib/test/test_raise.py::TestCause::test_erroneous_cause
 third_party/cpython/Lib/test/test_generator_stop.py::TestPEP479::test_stopiteration_wrapping
+third_party/cpython/Lib/test/test_pow.py::PowTest::test_other
+third_party/cpython/Lib/test/test_raise.py::TestRaise::test_finally_reraise

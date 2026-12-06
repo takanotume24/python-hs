@@ -120,3 +120,40 @@ spec = describe "buildDriverSource" $ do
               "print(\"__PYTHON_HS_CPYTHON_TEST_OK__\")"
             ]
         )
+
+  it "copies a multi-line parenthesized import as a single block" $ do
+    let source =
+          unlines
+            [ "from typing import (",
+              "    Any,",
+              "    List,",
+              ")",
+              "",
+              "class T(unittest.TestCase):",
+              "    def test_ok(self):",
+              "        self.assertEqual(1, 1)"
+            ]
+        caseId =
+          CaseId
+            { caseIdFile = "test.py",
+              caseIdClassName = "T",
+              caseIdMethodName = "test_ok"
+            }
+    buildDriverSource source caseId
+      `shouldBe` Right
+        ( unlines
+            [ "from typing import (",
+              "    Any,",
+              "    List,",
+              ")",
+              "class T(unittest.TestCase):",
+              "    def test_ok(self):",
+              "        self.assertEqual(1, 1)",
+              "__python_hs_case = T()",
+              "__python_hs_case.setUp()",
+              "__python_hs_case.test_ok()",
+              "__python_hs_case.tearDown()",
+              "__python_hs_case.__python_hs_run_cleanups__()",
+              "print(\"__PYTHON_HS_CPYTHON_TEST_OK__\")"
+            ]
+        )

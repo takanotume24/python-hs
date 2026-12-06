@@ -30,7 +30,34 @@ buildDriverSource source caseId =
             )
   where
     sourceLines = lines source
-    importLines = filter isImportLine sourceLines
+    importLines = collectImports sourceLines
+
+    -- \| Collect top-level import statements, keeping parenthesized
+    -- multi-line imports (e.g. @from x import (\na,\n)@) together so the
+    -- generated driver stays parseable.
+    collectImports [] = []
+    collectImports (line : rest)
+      | isImportLine line =
+          let (block, remaining) = takeBalanced [line] (parenBalance line) rest
+           in block ++ collectImports remaining
+      | otherwise = collectImports rest
+
+    takeBalanced block balance remaining
+      | balance > 0 =
+          case remaining of
+            (nextLine : afterLine) -> takeBalanced (block ++ [nextLine]) (balance + parenBalance nextLine) afterLine
+            [] -> (block, [])
+      | otherwise = (block, remaining)
+
+    parenBalance :: String -> Int
+    parenBalance line =
+      sum (map parenDelta line)
+
+    parenDelta :: Char -> Int
+    parenDelta char
+      | char == '(' = 1
+      | char == ')' = -1
+      | otherwise = 0
 
     driverLines =
       [ "__python_hs_case = " ++ caseIdClassName caseId ++ "()",
