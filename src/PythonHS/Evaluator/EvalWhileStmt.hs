@@ -5,14 +5,17 @@ import PythonHS.Evaluator.EvalStmtResult (EvalStmtResult (..))
 import PythonHS.Evaluator.EvalStmtRet (EvalStmtRet (..))
 import PythonHS.Evaluator.EvalWhileStmtConfig (EvalWhileStmtConfig (..))
 import PythonHS.Evaluator.EvalWhileStmtInput (EvalWhileStmtInput (..))
-import PythonHS.Evaluator.MaxLoopIterations (maxLoopIterations)
 import PythonHS.Evaluator.ShowPos (showPos)
 import PythonHS.Evaluator.Value (Value (..))
 import PythonHS.Lexer.Position (Position)
 import PythonHS.Parser.ExprPos (exprPos)
 
+-- | Evaluate a @while@ statement.
+--
+-- There is no iteration limit: loops run until the condition is false or
+-- @break@ / @return@ leaves the loop.
 evalWhileStmt :: EvalWhileStmtInput -> Either String EvalStmtResult
-evalWhileStmt input = loop env fenv id 0
+evalWhileStmt input = loop env fenv id
   where
     config = evalWhileStmtInputConfig input
     env = evalWhileStmtInputEnv input
@@ -20,12 +23,11 @@ evalWhileStmt input = loop env fenv id 0
     outputs = evalWhileStmtInputOutputs input
     cond = evalWhileStmtInputCond input
     body = evalWhileStmtInputBody input
-    whilePos = evalWhileStmtInputPos input
     rest = evalWhileStmtInputRest input
     evalStatementsFn = evalWhileStmtEvalStatements config
     evalExprFn = evalWhileStmtEvalExpr config
 
-    loop env' fenv' outputAcc iterations = do
+    loop env' fenv' outputAcc = do
       condResult <- evalExprFn env' fenv' cond
       let condVal = evalExprResultValue condResult
           condOuts = evalExprResultOutputs condResult
@@ -33,25 +35,21 @@ evalWhileStmt input = loop env fenv id 0
       condNum <- expectTruthy "while condition" (exprPos cond) condVal
       if condNum == 0
         then evalStatementsFn envAfterCond fenv' (outputs ++ outputAcc condOuts) rest
-        else
-          if iterations >= maxLoopIterations
-            then Left $ "Value error: iteration limit exceeded at " ++ showPos whilePos
-            else do
-              EvalStmtResult {evalStmtResultEnv = envAfter, evalStmtResultFuncEnv = fenvAfter, evalStmtResultOutputs = outputsAfter, evalStmtResultRet = ret} <- evalStatementsFn envAfterCond fenv' [] body
-              let nextOutputAcc = outputAcc . (condOuts ++) . (outputsAfter ++)
-              let nextIterations = iterations + 1
-              case ret of
-                Just EvalStmtRet {evalStmtRetValue = BreakValue} -> evalStatementsFn envAfter fenvAfter (outputs ++ nextOutputAcc []) rest
-                Just EvalStmtRet {evalStmtRetValue = ContinueValue} -> nextIterations `seq` loop envAfter fenvAfter nextOutputAcc nextIterations
-                Just _ ->
-                  Right
-                    EvalStmtResult
-                      { evalStmtResultEnv = envAfter,
-                        evalStmtResultFuncEnv = fenvAfter,
-                        evalStmtResultOutputs = outputs ++ nextOutputAcc [],
-                        evalStmtResultRet = ret
-                      }
-                Nothing -> nextIterations `seq` loop envAfter fenvAfter nextOutputAcc nextIterations
+        else do
+          EvalStmtResult {evalStmtResultEnv = envAfter, evalStmtResultFuncEnv = fenvAfter, evalStmtResultOutputs = outputsAfter, evalStmtResultRet = ret} <- evalStatementsFn envAfterCond fenv' [] body
+          let nextOutputAcc = outputAcc . (condOuts ++) . (outputsAfter ++)
+          case ret of
+            Just EvalStmtRet {evalStmtRetValue = BreakValue} -> evalStatementsFn envAfter fenvAfter (outputs ++ nextOutputAcc []) rest
+            Just EvalStmtRet {evalStmtRetValue = ContinueValue} -> loop envAfter fenvAfter nextOutputAcc
+            Just _ ->
+              Right
+                EvalStmtResult
+                  { evalStmtResultEnv = envAfter,
+                    evalStmtResultFuncEnv = fenvAfter,
+                    evalStmtResultOutputs = outputs ++ nextOutputAcc [],
+                    evalStmtResultRet = ret
+                  }
+            Nothing -> loop envAfter fenvAfter nextOutputAcc
 
     expectTruthy :: String -> Position -> Value -> Either String Int
     expectTruthy _ _ IntValue {intValue = n} = Right (if n == 0 then 0 else 1)

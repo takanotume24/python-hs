@@ -165,9 +165,11 @@ library
     , PythonHS.Lexer.ParseExponentResult
     , PythonHS.Lexer.ScanFString
     , PythonHS.Lexer.QuotedStringResult
+    , PythonHS.Lexer.RadixIntegerScanResult
     , PythonHS.Lexer.ScanOperatorToken
     , PythonHS.Lexer.ScanOperatorTokenConfig
     , PythonHS.Lexer.ScanQuotedString
+    , PythonHS.Lexer.ScanRadixInteger
     , PythonHS.Lexer.ScanRawQuotedString
     , PythonHS.Lexer.ScanRawTripleQuotedString
     , PythonHS.Lexer.ScanTokenStep
@@ -303,7 +305,6 @@ library
     , PythonHS.Evaluator.EvalCallExpr
     , PythonHS.Evaluator.EvalCallExprInput
     , PythonHS.Evaluator.EvalBuiltinExpr
-    , PythonHS.Evaluator.MaxLoopIterations
     , PythonHS.Evaluator.EnterContextManagerInput
     , PythonHS.Evaluator.EvalBuiltinExprInput
     , PythonHS.Evaluator.EvalExprBinaryInput
@@ -697,6 +698,7 @@ test-suite python-hs-test
     , Test.Lexer.ScanTokensIndentSpec
     , Test.Lexer.ScanTokensTripleQuoteSpec
     , Test.Lexer.ScanTokensLiteralPrefixSpec
+    , Test.Lexer.ScanTokensRadixLiteralSpec
     , Test.Parser.ParseProgramPart1Spec
     , Test.Parser.ParseProgramPart2Spec
     , Test.Parser.ParseProgramPart3Spec

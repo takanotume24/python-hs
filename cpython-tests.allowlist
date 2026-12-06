@@ -87,3 +87,9 @@ third_party/cpython/Lib/test/test_exception_variations.py::ExceptTestCases::test
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptTestCases::test_try_except_else
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_try_except
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_try_except_else
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_hex_baseline
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_hex_unsigned
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_oct_baseline
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_oct_unsigned
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_bin_baseline
+third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_bin_unsigned

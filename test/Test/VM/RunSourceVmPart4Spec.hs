@@ -32,13 +32,13 @@ spec = describe "runSourceVm (vm mvp) - part 4" $ do
     runSourceVm "def f(a, b = 1 / 0):\n  return a + b\nprint f(a=len(1))\n" `shouldBe` Left "Type error: len expects string or list at 3:11"
     runSourceVm "for i in \"abc\":\nprint i\n" `shouldBe` Left "Type error: for expects iterable (int range, list, or dict) at 1:10"
     runSourceVm "for i in range(2000):\npass\nprint 1\n" `shouldBe` Right ["1"]
-    runSourceVm "for i in range(2001):\npass\n" `shouldBe` Left "Value error: iteration limit exceeded at 1:1"
+    runSourceVm "for i in range(2001):\npass\nprint 1\n" `shouldBe` Right ["1"]
     runSourceVm "print [1, 2]\n" `shouldBe` Right ["[1, 2]"]
     runSourceVm "print {1: 2, 3: 4}\n" `shouldBe` Right ["{1: 2, 3: 4}"]
     runSourceVm "print \"a\" == \"a\"\nprint \"a\" != \"b\"\n" `shouldBe` Right ["1", "1"]
     runSourceVm "print keys({3: 30, 1: 10})\nprint values({3: 30, 1: 10})\nprint items({3: 30, 1: 10})\n" `shouldBe` Right ["[3, 1]", "[30, 10]", "[[3, 30], [1, 10]]"]
     runSourceVm "x = 0\nwhile x < 2000:\nx = x + 1\nprint x\n" `shouldBe` Right ["2000"]
-    runSourceVm "x = 0\nwhile x < 2001:\nx = x + 1\nprint x\n" `shouldBe` Left "Value error: iteration limit exceeded at 2:1"
+    runSourceVm "x = 0\nwhile x < 2001:\nx = x + 1\nprint x\n" `shouldBe` Right ["2001"]
 
   it "returns lexer error for unexpected character" $ do
     runSourceVm "x @ 1\n" `shouldBe` Left "ExpectedAssignAfterIdentifier (Position {line = 1, column = 1})"

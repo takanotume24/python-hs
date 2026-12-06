@@ -6,10 +6,12 @@ import PythonHS.Lexer.LexerError (LexerError (..))
 import PythonHS.Lexer.ParseExponent (ParseExponentResult (..), parseExponent)
 import PythonHS.Lexer.Position (Position (Position))
 import PythonHS.Lexer.QuotedStringResult (QuotedStringResult (..))
+import PythonHS.Lexer.RadixIntegerScanResult (RadixIntegerScanResult (..))
 import PythonHS.Lexer.ScanFString (scanFString)
 import PythonHS.Lexer.ScanOperatorToken (scanOperatorToken)
 import PythonHS.Lexer.ScanOperatorTokenConfig (ScanOperatorTokenConfig (..))
 import PythonHS.Lexer.ScanQuotedString (scanQuotedString)
+import PythonHS.Lexer.ScanRadixInteger (scanRadixInteger)
 import PythonHS.Lexer.ScanRawQuotedString (scanRawQuotedString)
 import PythonHS.Lexer.ScanTokenStepConfig (ScanTokenStepConfig (..))
 import PythonHS.Lexer.ScanTokenStepResult (ScanTokenStepResult (..))
@@ -80,6 +82,10 @@ scanTokenStep config =
                 let rawContent = quotedStringContent result
                  in Right (ScanTokenStepResult (Token StringToken (unescapeStringLiteral rawContent) (Position ln col)) (quotedStringRemaining result) (Position ln (col + length rawContent + 2)))
               Nothing -> Left (UnexpectedCharacter {unexpectedChar = c})
+          | c == '0',
+            Just scannedRadix <- scanRadixInteger (c : rest) ->
+              let raw = radixIntegerScanResultRaw scannedRadix
+               in Right (ScanTokenStepResult (Token IntegerToken (radixIntegerScanResultValue scannedRadix) (Position ln col)) (radixIntegerScanResultRemaining scannedRadix) (Position ln (col + length raw)))
           | isDigit c ->
               let spanResDigits = span isDigit (c : rest)
                   digits = fst spanResDigits

@@ -101,7 +101,7 @@ spec = describe "runtime error reporting - part 7" $ do
       )
       `shouldBe` Left "Value error: range step must not be zero at 27:7"
 
-  it "enforces iteration limit boundary for while and for loops" $ do
+  it "runs loops beyond the former 2000-iteration limit for while and for loops" $ do
     evalProgram
       ( Program
           [ AssignStmt "x" (IntegerExpr 0 (Position 27 1)) (Position 27 1),
@@ -138,7 +138,7 @@ spec = describe "runtime error reporting - part 7" $ do
               (Position 35 1)
           ]
       )
-      `shouldBe` Left "Value error: iteration limit exceeded at 35:1"
+      `shouldBe` Right []
 
     evalProgram
       ( Program
@@ -150,7 +150,7 @@ spec = describe "runtime error reporting - part 7" $ do
               (Position 37 1)
           ]
       )
-      `shouldBe` Left "Value error: iteration limit exceeded at 37:1"
+      `shouldBe` Right []
 
   it "reports for-loop iterable type error clearly" $ do
     evalProgram

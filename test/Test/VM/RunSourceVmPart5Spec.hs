@@ -119,11 +119,11 @@ spec = describe "runSourceVm (vm mvp) - part 5" $ do
     runSourceVm "break\n" `shouldBe` Left "Break outside loop at 1:1"
     runSourceVm "continue\n" `shouldBe` Left "Continue outside loop at 1:1"
 
-  it "enforces iteration limit boundary for while and for loops" $ do
+  it "runs loops beyond the former 2000-iteration limit" $ do
     runSourceVm "x = 0\nwhile x < 2000:\n  x = x + 1\nprint x\n" `shouldBe` Right ["2000"]
-    runSourceVm "x = 0\nwhile x < 2001:\n  x = x + 1\nprint x\n" `shouldBe` Left "Value error: iteration limit exceeded at 2:1"
+    runSourceVm "x = 0\nwhile x < 2001:\n  x = x + 1\nprint x\n" `shouldBe` Right ["2001"]
     runSourceVm "for i in 2000:\n  pass\nprint 1\n" `shouldBe` Right ["1"]
-    runSourceVm "for i in 2001:\n  pass\n" `shouldBe` Left "Value error: iteration limit exceeded at 1:1"
+    runSourceVm "for i in 2001:\n  pass\nprint 1\n" `shouldBe` Right ["1"]
 
   it "evaluates compound assignment operators" $ do
     runSourceVm "x = 1\nx += 2\nx -= 1\nx *= 3\nx /= 2\nx %= 2\nx //= 1\nprint x\n" `shouldBe` Right ["1.0"]
