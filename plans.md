@@ -937,7 +937,14 @@
 - 調査済みのギャップ（一部は対応済み）:
   - 対応済み: 16/8/2 進リテラル、反復 iteration limit 撤去、`raise ... from` 句、追加例外クラス
   - 対応済み（shim）: `import types` を `cpython-shim/types.py` で解決（本体 `types.py` の async def パース失敗を回避）
+  - 対応済み（shim）: `import errno` を `cpython-shim/errno.py`（Linux x86-64 の定数 + `errorcode` + `strerror`）で解決
   - 未対応: dict 内包表記、bool が int と同一表現（`assertIsNot(int(True), True)` 系が失敗）、スライス代入がエイリアスへ反映されない → 該当テストは当面除外
+  - 未対応（stdlib モジュールのパースギャップ。インポート経由で many tests をブロック）:
+    - チェーン代入 `a = b = value`（shutil.py / re/__init__.py）
+    - タプル return `return a, b`（tarfile.py / mock.py / tempfile.py）
+    - 属性ターゲットの多段ドット代入 `a.b.c = value`（selectors.py）
+    - 隣接文字列の暗黙連結 `"a" "b"`（warnings.py）
+    - `async def`（contextlib.py）
 - 全量探索: `third_party/cpython/Lib/test` 全体（406 ファイル・約 16,700 メソッド）をドライバで一括実行し、PASS かつ決定的なものののみを採用する方針。ヘルパー/クラス属性依存・`test.support` 依存・非決定的（時刻/乱数/OS/ネットワーク）なものは除外。
 
 ## 現在のスコープ（P126: f-string 完全化）
