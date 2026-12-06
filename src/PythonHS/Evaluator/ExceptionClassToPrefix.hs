@@ -14,4 +14,8 @@ exceptionClassToPrefix className
   | className == "AttributeError" = "Attribute error: "
   | className == "AssertionError" = "AssertionError: "
   | className == "StopIteration" = "StopIteration: "
+  | className == "IndexError" = "Index error: "
+  | className == "KeyError" = "Key error: "
+  | className == "ZeroDivisionError" = "Zero division error: "
+  | className == "SyntaxError" = "Syntax error: "
   | otherwise = "Runtime error: "

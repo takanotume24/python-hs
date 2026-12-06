@@ -93,3 +93,7 @@ third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_oct_baseli
 third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_oct_unsigned
 third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_bin_baseline
 third_party/cpython/Lib/test/test_int_literal.py::TestHexOctBin::test_bin_unsigned
+third_party/cpython/Lib/test/test_raise.py::TestRaise::test_invalid_reraise
+third_party/cpython/Lib/test/test_raise.py::TestRaise::test_erroneous_exception
+third_party/cpython/Lib/test/test_raise.py::TestCause::test_erroneous_cause
+third_party/cpython/Lib/test/test_generator_stop.py::TestPEP479::test_stopiteration_wrapping

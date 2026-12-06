@@ -17,6 +17,8 @@ import PythonHS.VM.ExecuteControlFlowInstructionConfig (ExecuteControlFlowInstru
 import PythonHS.VM.ExecuteDefineClassInstruction (executeDefineClassInstruction)
 import PythonHS.VM.ExecuteDeleteName (executeDeleteName)
 import PythonHS.VM.ExecuteForNext (executeForNext)
+import PythonHS.VM.ExecuteInstantiateTopIfClass (executeInstantiateTopIfClass)
+import PythonHS.VM.ExecuteInstantiateTopIfClassConfig (ExecuteInstantiateTopIfClassConfig (..))
 import PythonHS.VM.ExecuteJumpIfFalse (executeJumpIfFalse)
 import PythonHS.VM.ExecuteJumpIfFalseConfig (ExecuteJumpIfFalseConfig (..))
 import PythonHS.VM.ExecuteListComprehension (executeListComprehension)
@@ -187,6 +189,7 @@ executeOneInstruction execute state instruction =
                 RaiseTop pos ->
                   executeRaiseTopInstruction ExecuteRaiseTopInstructionConfig {executeRaiseTopInstructionState = state, executeRaiseTopInstructionPos = pos}
                 PrintTop -> executePrintTop ExecutePrintTopConfig {executePrintTopExecute = execute, executePrintTopState = state}
+                InstantiateTopIfClass {} -> executeInstantiateTopIfClass ExecuteInstantiateTopIfClassConfig {executeInstantiateTopIfClassExecute = execute, executeInstantiateTopIfClassState = state, executeInstantiateTopIfClassInstruction = instruction}
                 PopTop -> executeStackInstruction ExecuteStackInstructionConfig {executeStackInstructionState = state, executeStackInstructionInstruction = PopTop}
                 AssertTop pos ->
                   executeAssertInstruction ExecuteAssertInstructionConfig {executeAssertInstructionState = state, executeAssertInstructionInstruction = AssertTop pos}

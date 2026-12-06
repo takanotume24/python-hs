@@ -14,15 +14,15 @@ parseRaiseStmt config =
       parseExpr' = parseRaiseStmtExpr config
    in case rest of
         (Token {tokenType = NewlineToken} : _) ->
-          Right (ParseResult {parseResultValue = RaiseStmt {raiseStmtExpr = Nothing, raiseStmtPos = pos}, parseResultRemaining = rest})
+          Right (ParseResult {parseResultValue = RaiseStmt {raiseStmtExpr = Nothing, raiseStmtCause = Nothing, raiseStmtPos = pos}, parseResultRemaining = rest})
         _ -> do
           valueResult <- parseExpr' rest
           let valueExpr = parseResultValue valueResult
               afterValue = parseResultRemaining valueResult
-          remaining <-
+          (causeExpr, remaining) <-
             case afterValue of
               Token {tokenType = FromToken} : afterFrom -> do
                 causeResult <- parseExpr' afterFrom
-                Right (parseResultRemaining causeResult)
-              _ -> Right afterValue
-          Right (ParseResult {parseResultValue = RaiseStmt {raiseStmtExpr = Just valueExpr, raiseStmtPos = pos}, parseResultRemaining = remaining})
+                Right (Just (parseResultValue causeResult), parseResultRemaining causeResult)
+              _ -> Right (Nothing, afterValue)
+          Right (ParseResult {parseResultValue = RaiseStmt {raiseStmtExpr = Just valueExpr, raiseStmtCause = causeExpr, raiseStmtPos = pos}, parseResultRemaining = remaining})

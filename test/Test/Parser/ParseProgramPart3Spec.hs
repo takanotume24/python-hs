@@ -15,7 +15,7 @@ import PythonHS.AST.MappingPatternEntry (MappingPatternEntry (..))
 import PythonHS.AST.MatchCase (MatchCase (..))
 import PythonHS.AST.Pattern (Pattern (AsPattern, CapturePattern, MappingPattern, OrPattern, SequencePattern, ValuePattern, WildcardPattern))
 import PythonHS.AST.Program (Program (Program))
-import PythonHS.AST.Stmt (Stmt (AddAssignStmt, AssignStmt, BreakStmt, ClassDefStmt, ContinueStmt, DecoratedStmt, DivAssignStmt, FloorDivAssignStmt, ForStmt, FromImportStmt, FunctionDefDefaultsStmt, FunctionDefStmt, GlobalStmt, IfStmt, ImportStmt, MatchStmt, ModAssignStmt, MulAssignStmt, PassStmt, PrintStmt, RaiseStmt, ReturnStmt, SubAssignStmt, TryExceptStmt, WhileStmt, WithStmt, YieldFromStmt, YieldStmt))
+import PythonHS.AST.Stmt (Stmt (AddAssignStmt, AssignStmt, BreakStmt, ClassDefStmt, ContinueStmt, DecoratedStmt, DivAssignStmt, FloorDivAssignStmt, ForStmt, FromImportStmt, FunctionDefDefaultsStmt, FunctionDefStmt, GlobalStmt, IfStmt, ImportStmt, MatchStmt, ModAssignStmt, MulAssignStmt, PassStmt, PrintStmt, RaiseStmt, ReturnStmt, SubAssignStmt, TryExceptStmt, WhileStmt, WithStmt, YieldFromStmt, YieldStmt, raiseStmtCause, raiseStmtExpr, raiseStmtPos))
 import PythonHS.Lexer.Position (Position (Position))
 import PythonHS.Lexer.ScanTokens (scanTokens)
 import PythonHS.Lexer.Token (Token (Token))
@@ -57,7 +57,7 @@ spec = describe "parseProgram - part 3" $ do
       `shouldBe` Right
         ( Program
             [ TryExceptStmt
-                [RaiseStmt (Just (StringExpr "x" (Position 2 9))) (Position 2 3)]
+                [RaiseStmt {raiseStmtExpr = Just (StringExpr "x" (Position 2 9)), raiseStmtCause = Nothing, raiseStmtPos = Position 2 3}]
                 [ ExceptSuite {exceptSuiteType = Nothing, exceptSuiteAlias = Nothing, exceptSuiteBody = [PrintStmt (IntegerExpr 1 (Position 4 9)) (Position 4 3)], exceptSuitePos = Position 3 1},
                   ExceptSuite {exceptSuiteType = Nothing, exceptSuiteAlias = Nothing, exceptSuiteBody = [PrintStmt (IntegerExpr 2 (Position 6 9)) (Position 6 3)], exceptSuitePos = Position 5 1}
                 ]
@@ -93,7 +93,7 @@ spec = describe "parseProgram - part 3" $ do
       `shouldBe` Right
         ( Program
             [ TryExceptStmt
-                [RaiseStmt (Just (StringExpr "x" (Position 2 9))) (Position 2 3)]
+                [RaiseStmt {raiseStmtExpr = Just (StringExpr "x" (Position 2 9)), raiseStmtCause = Nothing, raiseStmtPos = Position 2 3}]
                 [ExceptSuite {exceptSuiteType = Just ["RuntimeError"], exceptSuiteAlias = Just "e", exceptSuiteBody = [PrintStmt (IdentifierExpr "e" (Position 4 9)) (Position 4 3)], exceptSuitePos = Position 3 1}]
                 Nothing
                 Nothing
@@ -131,7 +131,7 @@ spec = describe "parseProgram - part 3" $ do
       `shouldBe` Right
         ( Program
             [ TryExceptStmt
-                [RaiseStmt (Just (StringExpr "x" (Position 2 9))) (Position 2 3)]
+                [RaiseStmt {raiseStmtExpr = Just (StringExpr "x" (Position 2 9)), raiseStmtCause = Nothing, raiseStmtPos = Position 2 3}]
                 [ExceptSuite {exceptSuiteType = Just ["ValueError", "RuntimeError"], exceptSuiteAlias = Just "e", exceptSuiteBody = [PrintStmt (IdentifierExpr "e" (Position 4 9)) (Position 4 3)], exceptSuitePos = Position 3 1}]
                 Nothing
                 Nothing

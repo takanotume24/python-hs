@@ -64,6 +64,9 @@ executePendingExceptionInstruction pendingExceptErrorName instruction stack loca
       | typeName == "AttributeError" = Just "Attribute error:"
       | typeName == "AssertionError" = Just "AssertionError:"
       | typeName == "SyntaxError" = Just "Syntax error:"
+      | typeName == "ZeroDivisionError" = Just "Zero division error:"
+      | typeName == "IndexError" = Just "Index error:"
+      | typeName == "KeyError" = Just "Key error:"
       | otherwise = Nothing
 
     startsWith prefix value = take (length prefix) value == prefix

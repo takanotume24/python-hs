@@ -134,6 +134,7 @@ data Stmt
       }
   | RaiseStmt
       { raiseStmtExpr :: Maybe Expr,
+        raiseStmtCause :: Maybe Expr,
         raiseStmtPos :: Position
       }
   | PassStmt {passStmtPos :: Position}

@@ -103,6 +103,7 @@ data Instruction
   | RaiseTop {raiseTopPos :: Position}
   | RaisePendingException
   | RaisePendingError {raisePendingErrorFinallyStart :: Int}
+  | InstantiateTopIfClass {instantiateTopIfClassPos :: Position}
   | ReturnTop
   | PrintTop
   | PopTop

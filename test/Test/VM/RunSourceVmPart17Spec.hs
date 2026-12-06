@@ -40,3 +40,47 @@ spec = describe "runSourceVm (vm mvp) - part 17" $ do
 
     it "propagates an unmatched bare exception class" $ do
       runSourceVm "try:\n  raise ValueError\nexcept TypeError:\n  print 1\n" `shouldBe` Left "Value error:  at 2:3"
+
+  describe "raising additional builtin exception classes" $ do
+    it "raises IndexError without calling it" $ do
+      runSourceVm "try:\n  raise IndexError\nexcept IndexError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "raises IndexError with a message and catches it" $ do
+      runSourceVm "try:\n  raise IndexError('boom')\nexcept IndexError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "propagates an unmatched IndexError with its own prefix" $ do
+      runSourceVm "try:\n  raise IndexError('boom')\nexcept TypeError:\n  print 1\n" `shouldBe` Left "Index error: boom at 2:3"
+
+    it "raises KeyError without calling it" $ do
+      runSourceVm "try:\n  raise KeyError\nexcept KeyError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "raises KeyError with a message and catches it" $ do
+      runSourceVm "try:\n  raise KeyError('boom')\nexcept KeyError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "propagates an unmatched KeyError with its own prefix" $ do
+      runSourceVm "try:\n  raise KeyError('boom')\nexcept TypeError:\n  print 1\n" `shouldBe` Left "Key error: boom at 2:3"
+
+    it "raises ZeroDivisionError with a message and catches it" $ do
+      runSourceVm "try:\n  raise ZeroDivisionError('boom')\nexcept ZeroDivisionError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "raises SyntaxError with a message and catches it" $ do
+      runSourceVm "try:\n  raise SyntaxError('boom')\nexcept SyntaxError:\n  print 1\n" `shouldBe` Right ["1"]
+
+  describe "raise with a from cause" $ do
+    it "propagates an error raised while evaluating the cause" $ do
+      runSourceVm "class MyExc(Exception):\n  def __init__(self):\n    raise RuntimeError('boom')\ntry:\n  raise IndexError from MyExc()\nexcept RuntimeError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "raises the main exception when the cause evaluates cleanly" $ do
+      runSourceVm "class MyExc(Exception):\n  pass\ntry:\n  raise IndexError from MyExc()\nexcept IndexError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "propagates the main exception when no matching handler exists" $ do
+      runSourceVm "class MyExc(Exception):\n  pass\nraise IndexError('boom') from MyExc()\n" `shouldBe` Left "Index error: boom at 3:1"
+
+    it "instantiates a class cause before raising the main exception" $ do
+      runSourceVm "class MyExc(Exception):\n  def __init__(self):\n    raise RuntimeError('boom')\ntry:\n  raise IndexError from MyExc\nexcept RuntimeError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "supports a None cause" $ do
+      runSourceVm "try:\n  raise ValueError('boom') from None\nexcept ValueError:\n  print 1\n" `shouldBe` Right ["1"]
+
+    it "supports an instance cause" $ do
+      runSourceVm "class MyExc(Exception):\n  pass\ntry:\n  raise IndexError from MyExc()\nexcept IndexError:\n  print 1\n" `shouldBe` Right ["1"]

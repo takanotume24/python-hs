@@ -508,6 +508,8 @@ library
     , PythonHS.VM.ExecuteCheckWithResult
     , PythonHS.VM.ExecuteCheckWithResultConfig
     , PythonHS.VM.ExecuteCreateInstance
+    , PythonHS.VM.ExecuteInstantiateTopIfClass
+    , PythonHS.VM.ExecuteInstantiateTopIfClassConfig
     , PythonHS.VM.ExecuteStoreClassAttr
     , PythonHS.VM.ExecuteDeleteName
     , PythonHS.VM.ExecuteForNext
