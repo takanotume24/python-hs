@@ -78,7 +78,9 @@ buildDriverSource source caseId =
 
     isMethodStart methodName line =
       indentation line == 4
-        && isPrefixOf ("def " ++ methodName) (drop 4 line)
+        && case stripPrefix ("def " ++ methodName) (drop 4 line) of
+          Just (nextChar : _) -> nextChar == '('
+          _ -> False
 
     takeMethodBody (line : rest)
       | isBlank line = line : takeMethodBody rest

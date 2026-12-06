@@ -83,3 +83,7 @@ third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_nested_mixed2
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_nested_else_mixed1
 third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_nested_else_mixed2
+third_party/cpython/Lib/test/test_exception_variations.py::ExceptTestCases::test_try_except
+third_party/cpython/Lib/test/test_exception_variations.py::ExceptTestCases::test_try_except_else
+third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_try_except
+third_party/cpython/Lib/test/test_exception_variations.py::ExceptStarTestCases::test_try_except_else

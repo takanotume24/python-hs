@@ -933,7 +933,13 @@
 - [ ] P146-1: allowlist を 52 件から 100 件以上へ拡大する
 - [ ] P146-2: 決定的なケースのみを採用し、除外ルールを維持する
 - [ ] P146-3: `cabal run quality-gate` と `cabal run -v0 run-cpython-test` を 0 failed で固定する
-- 進捗: raw triple-quoted 文字列と `except*` を解析可能にし、`run-cpython-test` のドライバがメソッド内 import をトップレベルへ混入しないよう修正した。allowlist は 52 件から 71 件へ拡張（`except*` 13 件、`test_long` 5 件、`test_utf8source` 1 件）。100 件以上への拡張は継続中。
+- 進捗: raw triple-quoted 文字列と `except*` を解析可能にし、`run-cpython-test` のドライバがメソッド内 import をトップレベルへ混入しないよう修正した。allowlist は 52 件から 75 件へ拡張（`except*` 13 件、`test_long` 5 件、`test_utf8source` 1 件、`try/except` 変形の 4 件）。ドライバのメソッド抽出は前方一致から「メソ名直後の文字が `(`」の厳密一致に修正し、回帰テストを追加した（`test_try_except` が `test_try_except_else` に誤マッチしていたバグ）。
+- 次のギャップ（候補テストの調査で判明）:
+  - 16 進 / 8 進 / 2 進リテラル未対応 → `test_int_literal` 6 件がブロック
+  - `import types` が CPython 本体の `types.py`（async def 含む）に解決されパース失敗 → `test_raise` の reraise 系がブロック（`cpython-shim/types.py` 追加で解消見込み）
+  - `IndexError` / `KeyError` / `ZeroDivisionError` のコンストラクタ未対応（`raise IndexError("x")` が "undefined function" になる。`exceptionClassToPrefix` と `ExecutePendingExceptionInstruction` の normalizeErrorType へのエントリ追加が必要）
+  - ループの iteration limit 撤去はユーザー承認済み（`test_pow::test_other` 等の解放見込み。対象: `ExecuteLoopGuard` / `EvalWhileStmt` / `EvalForStmt`）
+  - dict 内包表記未対応、bool が int と同一表現（`assertIsNot(int(True), True)` 系が失敗）、スライス代入がエイリアスへ反映されない → 該当テストは当面除外
 
 ## 現在のスコープ（P126: f-string 完全化）
 - [x] P126-1: `!r` / `!s` 変換フラグをサポートする

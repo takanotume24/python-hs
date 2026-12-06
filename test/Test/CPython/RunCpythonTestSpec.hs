@@ -49,6 +49,36 @@ spec = describe "runCpythonTest" $ do
               }
           ]
 
+  it "extracts the exact method when another method shares the prefix" $ do
+    withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
+      let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
+          allowlistFile = repoRoot </> "allowlist"
+      createDirectoryIfMissing True (repoRoot </> "third_party/cpython/Lib/test")
+      writeFile
+        testFile
+        ( unlines
+            [ "import unittest",
+              "",
+              "class T(unittest.TestCase):",
+              "    def test_prefix_extra(self):",
+              "        self.assertEqual(1, 2)",
+              "    def test_prefix(self):",
+              "        self.assertEqual(1, 1)"
+            ]
+        )
+      writeFile allowlistFile "third_party/cpython/Lib/test/test_sample.py::T::test_prefix\n"
+      result <-
+        runCpythonTest
+          RunCpythonTestConfig
+            { runCpythonTestConfigRepoRoot = repoRoot,
+              runCpythonTestConfigAllowlistPath = allowlistFile,
+              runCpythonTestConfigFileMode = False
+            }
+      case result of
+        Left err -> fail err
+        Right [CaseReport {caseReportFailure = Nothing}] -> pure ()
+        Right other -> fail ("unexpected result: " ++ show other)
+
   it "classifies a failing assertion" $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
