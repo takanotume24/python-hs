@@ -148,8 +148,8 @@ spec = describe "runSourceVm (vm mvp) - part 4" $ do
   it "supports **kwargs in function definition" $ do
     runSourceVm "def f(**kwargs):\n  return get(kwargs, \"x\", 0)\nprint f(x=7)\n" `shouldBe` Right ["7"]
 
-  it "returns parse error for unsupported keyword-only separator in function definition" $ do
-    runSourceVm "def f(*, a):\n  pass\n" `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 7})"
+  it "supports keyword-only separator in function definition" $ do
+    runSourceVm "def f(*, a=1):\n  return a\nprint f(a=5)\n" `shouldBe` Right ["5"]
 
   it "returns parse error for unsupported positional-only separator in function definition" $ do
     runSourceVm "def f(a, /):\n  pass\n" `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 10})"

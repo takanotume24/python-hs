@@ -1,5 +1,6 @@
 module PythonHS.Parser.ParsePrimary (parsePrimary) where
 
+import PythonHS.AST.BinaryOperator (BinaryOperator (AddOperator))
 import PythonHS.AST.Expr (Expr (..))
 import PythonHS.Lexer.Position (Position (..))
 import PythonHS.Lexer.Token (Token (Token), position)
@@ -86,8 +87,10 @@ parsePrimary config = do
                 }
             )
     parseAtom (Token FStringToken value pos : rest) = do
-      expr <- parseFStringExpr ParseFStringExprConfig {parseFStringExprParseExpr = parsePrimaryExpr config, parseFStringExprContent = value, parseFStringExprPos = pos}
-      Right (ParseResult {parseResultValue = expr, parseResultRemaining = rest})
+      firstExpr <- parseFStringExpr ParseFStringExprConfig {parseFStringExprParseExpr = parsePrimaryExpr config, parseFStringExprContent = value, parseFStringExprPos = pos}
+      (adjacentExprs, remaining) <- collectAdjacentFStrings rest
+      let combinedExpr = foldl concatenateStrings firstExpr adjacentExprs
+      Right (ParseResult {parseResultValue = combinedExpr, parseResultRemaining = remaining})
     parseAtom (Token LBracketToken _ pos : rest) =
       parseListDisplay ParseListDisplayConfig {parseListDisplayExpr = parsePrimaryExpr config, parseListDisplayPos = pos, parseListDisplayTokenStream = rest}
     parseAtom (Token LBraceToken _ pos : rest) =
@@ -122,6 +125,22 @@ parsePrimary config = do
       let (values, remaining) = collectAdjacentStrings rest
        in (value : values, remaining)
     collectAdjacentStrings rest = ([], rest)
+
+    -- Adjacent f-string literals are concatenated into one expression, as in
+    -- Python's implicit string literal concatenation.
+    collectAdjacentFStrings (Token FStringToken value fPos : rest) = do
+      adjacentExpr <- parseFStringExpr ParseFStringExprConfig {parseFStringExprParseExpr = parsePrimaryExpr config, parseFStringExprContent = value, parseFStringExprPos = fPos}
+      (moreExprs, remaining) <- collectAdjacentFStrings rest
+      Right (adjacentExpr : moreExprs, remaining)
+    collectAdjacentFStrings rest = Right ([], rest)
+
+    concatenateStrings leftExpr rightExpr =
+      BinaryExpr
+        { binaryExprOp = AddOperator,
+          binaryExprLeft = leftExpr,
+          binaryExprRight = rightExpr,
+          binaryExprPos = exprPos leftExpr
+        }
 
     collectAdjacentBytes (Token BytesToken value _ : rest) =
       let (values, remaining) = collectAdjacentBytes rest

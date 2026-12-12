@@ -6,6 +6,7 @@ import PythonHS.Lexer.Position (Position)
 data ParseSingleParameterResult = ParseSingleParameterResult
   { parseSingleParameterResultName :: String,
     parseSingleParameterResultDefault :: Maybe Expr,
-    parseSingleParameterResultPos :: Position
+    parseSingleParameterResultPos :: Position,
+    parseSingleParameterResultIsKwOnlyMarker :: Bool
   }
   deriving (Eq, Show)

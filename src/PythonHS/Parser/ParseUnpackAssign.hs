@@ -11,6 +11,7 @@ import PythonHS.Lexer.TokenType
 import PythonHS.Parser.ParseError (ParseError (..))
 import PythonHS.Parser.ParseExpr (parseExpr)
 import PythonHS.Parser.ParseResult (ParseResult (..))
+import PythonHS.Parser.ParseTupleValueTail (parseTupleValueTail)
 import PythonHS.Parser.ParseUnpackAssignConfig (ParseUnpackAssignConfig (..))
 import PythonHS.Parser.ParseUnpackNames (parseUnpackNames)
 import PythonHS.Parser.ParseUnpackNamesConfig (ParseUnpackNamesConfig (..))
@@ -27,7 +28,7 @@ parseUnpackAssign config = do
     Token {tokenType = AssignToken} : afterAssign -> do
       valueResult <- parseExpr afterAssign
       let valueExpr = parseResultValue valueResult
-          remaining = parseResultRemaining valueResult
-      Right (ParseResult {parseResultValue = AssignUnpackStmt {assignUnpackStmtNames = names, assignUnpackStmtValue = valueExpr, assignUnpackStmtPos = pos}, parseResultRemaining = remaining})
+      (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
+      Right (ParseResult {parseResultValue = AssignUnpackStmt {assignUnpackStmtNames = names, assignUnpackStmtValue = tupleValueExpr, assignUnpackStmtPos = pos}, parseResultRemaining = remaining})
     Token {position = pos'} : _ -> Left (ExpectedExpression {parseErrorPosition = pos'})
     _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})

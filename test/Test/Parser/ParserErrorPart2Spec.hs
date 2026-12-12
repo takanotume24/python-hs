@@ -149,21 +149,6 @@ spec = describe "parse error reporting - part 2" $ do
       ]
       `shouldSatisfy` isRight
 
-  it "reports ExpectedExpression for unsupported keyword-only separator in function definition" $ do
-    parseProgram
-      [ Token DefToken "def" (Position 1 1),
-        Token IdentifierToken "f" (Position 1 5),
-        Token LParenToken "(" (Position 1 6),
-        Token StarToken "*" (Position 1 7),
-        Token CommaToken "," (Position 1 8),
-        Token IdentifierToken "a" (Position 1 10),
-        Token RParenToken ")" (Position 1 11),
-        Token ColonToken ":" (Position 1 12),
-        Token NewlineToken "\\n" (Position 1 13),
-        Token EOFToken "" (Position 2 1)
-      ]
-      `shouldBe` Left (ExpectedExpression (Position 1 7))
-
   it "reports ExpectedExpression for unsupported positional-only separator in function definition" $ do
     parseProgram
       [ Token DefToken "def" (Position 1 1),

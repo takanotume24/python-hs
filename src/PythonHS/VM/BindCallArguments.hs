@@ -13,6 +13,9 @@ bindCallArguments fname callPos params argValues argKinds = do
   bindPositional positionalVals boundByName kwPosByName kwOrder keywordVals
   where
     plainParams = filter isPlainParam params
+    -- Parameters listed after the *args parameter are keyword-only, so only
+    -- the ones before it may be filled by positional arguments.
+    positionalParams = takeWhile (not . isVarParam) params
     varArgName = findVarArg params
     kwArgName = findKwArg params
 
@@ -64,7 +67,7 @@ bindCallArguments fname callPos params argValues argKinds = do
               let fixedBound = foldl insertPositional bound (zip positionalParamNames positionalVals)
                   withVarArgs =
                     case varArgName of
-                      Just name -> Map.insert name (ListValue (drop (length plainParams) positionalVals)) fixedBound
+                      Just name -> Map.insert name (ListValue (drop (length positionalParams) positionalVals)) fixedBound
                       Nothing -> fixedBound
                   withKwArgs =
                     case kwArgName of
@@ -72,7 +75,7 @@ bindCallArguments fname callPos params argValues argKinds = do
                       Nothing -> withVarArgs
                in Right withKwArgs
       where
-        positionalParamNames = take (min (length positionalVals) (length plainParams)) plainParams
+        positionalParamNames = take (min (length positionalVals) (length positionalParams)) positionalParams
         firstCollisionName = firstMatch kwOrder positionalParamNames
 
         insertPositional acc (paramName, value) =

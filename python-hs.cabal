@@ -213,6 +213,7 @@ library
     , PythonHS.Parser.ParseSubscriptExprConfig
     , PythonHS.Parser.ParseSubscriptAssignStmt
     , PythonHS.Parser.ParseSubscriptAssignStmtConfig
+    , PythonHS.Parser.ParseTupleValueTail
     , PythonHS.Parser.ParseLambdaExpr
     , PythonHS.Parser.ParseWalrusExpr
     , PythonHS.Parser.ExprPos
@@ -717,6 +718,11 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramPart14Spec
     , Test.Parser.ParseProgramPart15Spec
     , Test.Parser.ParseProgramDottedClassBaseSpec
+    , Test.Parser.ParseProgramAssignTupleValueSpec
+    , Test.Parser.ParseProgramDottedAssignTargetSpec
+    , Test.Parser.ParseProgramKwOnlyParamSpec
+    , Test.Parser.ParseProgramListUnpackTargetSpec
+    , Test.Parser.ParseProgramReturnTupleSpec
     , Test.Parser.ParserErrorPart1Spec
     , Test.Parser.ParserErrorPart2Spec
     , Test.Parser.ParserErrorPart3Spec
@@ -780,6 +786,7 @@ test-suite python-hs-test
     , Test.VM.RunSourceVmCompileSpec
     , Test.VM.RunSourceVmUnittestContextSpec
     , Test.VM.RunSourceVmUnittestSpec
+    , Test.VM.RunSourceVmStdlibGapsSpec
     , Test.Evaluator.EvalContextManagerSpec
   build-depends:
       base >=4.14 && <5

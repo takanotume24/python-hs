@@ -23,11 +23,13 @@ import PythonHS.Lexer.TokenType
         IdentifierToken,
         IfToken,
         ImportToken,
+        LBracketToken,
         MatchToken,
         NewlineToken,
         NonlocalToken,
         PassToken,
         PrintToken,
+        RBracketToken,
         RaiseToken,
         ReturnToken,
         StringToken,
@@ -63,6 +65,7 @@ import PythonHS.Parser.ParseSubscriptAssignStmt (parseSubscriptAssignStmt)
 import PythonHS.Parser.ParseSubscriptAssignStmtConfig (ParseSubscriptAssignStmtConfig (..))
 import PythonHS.Parser.ParseSuite (parseSuite)
 import PythonHS.Parser.ParseSuiteConfig (ParseSuiteConfig (..))
+import PythonHS.Parser.ParseTupleValueTail (parseTupleValueTail)
 import PythonHS.Parser.ParseUnpackAssign (parseUnpackAssign)
 import PythonHS.Parser.ParseUnpackAssignConfig (ParseUnpackAssignConfig (..))
 import PythonHS.Parser.ParseWithStmt (parseWithStmt)
@@ -90,8 +93,8 @@ parseStatement tokenStream =
         Token {tokenType = ReturnToken, position = pos} : rest -> do
           valueResult <- parseExpr rest
           let valueExpr = parseResultValue valueResult
-              remaining = parseResultRemaining valueResult
-          Right (ParseResult {parseResultValue = ReturnStmt {returnStmtValue = valueExpr, returnStmtPos = pos}, parseResultRemaining = remaining})
+          (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
+          Right (ParseResult {parseResultValue = ReturnStmt {returnStmtValue = tupleValueExpr, returnStmtPos = pos}, parseResultRemaining = remaining})
         Token {tokenType = YieldToken, position = pos} : rest ->
           parseYieldStmt (ParseYieldStmtConfig {parseYieldStmtExpr = parseExpr, parseYieldStmtPos = pos, parseYieldStmtTokenStream = rest})
         Token {tokenType = RaiseToken, position = pos} : rest ->
@@ -107,11 +110,6 @@ parseStatement tokenStream =
           parseDelStmt (ParseDelStmtConfig {parseDelStmtExpr = parseExpr, parseDelStmtPos = pos, parseDelStmtTokenStream = rest})
         Token {tokenType = ImportToken} : _ -> parseImportStmt tokenStream
         Token {tokenType = FromToken} : _ -> parseImportStmt tokenStream
-        Token {tokenType = IdentifierToken, lexeme = obj, position = pos} : Token {tokenType = DotToken} : Token {tokenType = IdentifierToken, lexeme = attr} : Token {tokenType = AssignToken} : rest -> do
-          valueResult <- parseExpr rest
-          let valueExpr = parseResultValue valueResult
-              remaining = parseResultRemaining valueResult
-          Right (ParseResult {parseResultValue = AssignStmt {assignStmtName = obj ++ "." ++ attr, assignStmtValue = valueExpr, assignStmtPos = pos}, parseResultRemaining = remaining})
         Token {tokenType = IdentifierToken, lexeme = firstName, position = pos} : Token {tokenType = CommaToken} : rest ->
           parseUnpackAssign (ParseUnpackAssignConfig {parseUnpackAssignFirstName = firstName, parseUnpackAssignPos = pos, parseUnpackAssignTokenStream = rest})
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = ColonToken} : rest ->
@@ -119,8 +117,8 @@ parseStatement tokenStream =
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = AssignToken} : rest -> do
           valueResult <- parseExpr rest
           let valueExpr = parseResultValue valueResult
-              remaining = parseResultRemaining valueResult
-          Right (ParseResult {parseResultValue = AssignStmt {assignStmtName = name, assignStmtValue = valueExpr, assignStmtPos = pos}, parseResultRemaining = remaining})
+          (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
+          Right (ParseResult {parseResultValue = AssignStmt {assignStmtName = name, assignStmtValue = tupleValueExpr, assignStmtPos = pos}, parseResultRemaining = remaining})
         Token {tokenType = IfToken} : _ -> parseCompoundStmt compoundStmtConfig
         Token {tokenType = TryToken} : _ -> parseCompoundStmt compoundStmtConfig
         Token {tokenType = MatchToken, position = pos} : rest ->
@@ -143,11 +141,50 @@ parseStatement tokenStream =
               case parseSubscriptAssignStmt subscriptAssignConfig of
                 Just statementResult -> statementResult
                 Nothing ->
-                  case parseExprStatement tokenStream of
-                    Just statementResult -> Right statementResult
-                    Nothing -> Left (ExpectedAssignAfterIdentifier {parseErrorPosition = pos})
+                  case collectDottedAssignTarget tokenStream of
+                    Just (targetName, valueTokens) -> do
+                      valueResult <- parseExpr valueTokens
+                      let valueExpr = parseResultValue valueResult
+                      (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
+                      Right (ParseResult {parseResultValue = AssignStmt {assignStmtName = targetName, assignStmtValue = tupleValueExpr, assignStmtPos = pos}, parseResultRemaining = remaining})
+                    Nothing ->
+                      case parseExprStatement tokenStream of
+                        Just statementResult -> Right statementResult
+                        Nothing -> Left (ExpectedAssignAfterIdentifier {parseErrorPosition = pos})
+        Token {tokenType = LBracketToken, position = pos} : _ ->
+          case collectBracketUnpackTarget tokenStream of
+            Just (targetNames, valueTokens) -> do
+              valueResult <- parseExpr valueTokens
+              let valueExpr = parseResultValue valueResult
+              (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
+              Right (ParseResult {parseResultValue = AssignUnpackStmt {assignUnpackStmtNames = targetNames, assignUnpackStmtValue = tupleValueExpr, assignUnpackStmtPos = pos}, parseResultRemaining = remaining})
+            Nothing ->
+              case parseExprStatement tokenStream of
+                Just statementResult -> Right statementResult
+                Nothing -> Left (ExpectedExpression {parseErrorPosition = pos})
         Token {position = pos} : _ ->
           case parseExprStatement tokenStream of
             Just statementResult -> Right statementResult
             Nothing -> Left (ExpectedExpression {parseErrorPosition = pos})
         [] -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
+  where
+    collectDottedAssignTarget inputTokens =
+      case inputTokens of
+        Token {tokenType = IdentifierToken, lexeme = firstName} : rest -> goDotted firstName rest
+        _ -> Nothing
+      where
+        goDotted targetName (Token {tokenType = DotToken} : Token {tokenType = IdentifierToken, lexeme = attr} : rest) =
+          goDotted (targetName ++ "." ++ attr) rest
+        goDotted targetName (Token {tokenType = AssignToken} : valueTokens) = Just (targetName, valueTokens)
+        goDotted _ _ = Nothing
+
+    collectBracketUnpackTarget inputTokens =
+      case inputTokens of
+        Token {tokenType = LBracketToken} : rest -> goBracket rest []
+        _ -> Nothing
+      where
+        goBracket (Token {tokenType = IdentifierToken, lexeme = name} : Token {tokenType = CommaToken} : rest) acc =
+          goBracket rest (acc ++ [name])
+        goBracket (Token {tokenType = IdentifierToken, lexeme = name} : Token {tokenType = RBracketToken} : Token {tokenType = AssignToken} : valueTokens) acc =
+          Just (acc ++ [name], valueTokens)
+        goBracket _ _ = Nothing

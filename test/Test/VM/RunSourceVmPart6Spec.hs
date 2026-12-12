@@ -162,8 +162,8 @@ spec = describe "runSourceVm (vm mvp) - part 6" $ do
     it "rejects keyword argument for *args-only function" $ do
       runSourceVm "def f(*args):\n  pass\nf(a=1)\n" `shouldBe` Left "Argument error: unexpected keyword argument a at 3:3"
 
-    it "rejects keyword-only arguments after *args as unsupported" $ do
-      runSourceVm "def f(*args, b):\n  pass\n" `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 14})"
+    it "supports keyword-only arguments after *args" $ do
+      runSourceVm "def f(*args, b):\n  return b\nprint f(1, 2, b=3)\n" `shouldBe` Right ["3"]
 
   describe "walrus operator" $ do
     it "evaluates walrus operator in print" $ do
