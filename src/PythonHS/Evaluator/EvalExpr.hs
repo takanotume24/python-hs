@@ -157,3 +157,5 @@ evalExpr input =
                 evalSliceExprInputEnd = maybeEndExpr,
                 evalSliceExprInputPos = pos
               }
+        GetAttrExpr {getAttrExprPos = pos} ->
+          Left $ "Runtime error: attribute access on a computed value is only supported in vm engine at " ++ showPos pos

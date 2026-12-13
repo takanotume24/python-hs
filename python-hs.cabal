@@ -517,6 +517,8 @@ library
     , PythonHS.VM.ExecuteDeleteName
     , PythonHS.VM.ExecuteForNext
     , PythonHS.VM.ExecuteListComprehension
+    , PythonHS.VM.ExecuteLoadAttr
+    , PythonHS.VM.ExecuteLoadAttrConfig
     , PythonHS.VM.ExecuteLoadName
     , PythonHS.VM.ExecuteLoadNameConfig
     , PythonHS.VM.ExecuteJumpIfFalse
@@ -528,6 +530,8 @@ library
     , PythonHS.VM.ExecuteStackInstructionConfig
     , PythonHS.VM.ExecuteStackInstruction
     , PythonHS.VM.ExecutePendingExceptionInstruction
+    , PythonHS.VM.ExecuteStoreName
+    , PythonHS.VM.ExecuteStoreNameConfig
     , PythonHS.VM.ExecuteUnpackToNames
     , PythonHS.VM.ExecuteMatchPattern
     , PythonHS.VM.EvaluateUserArgs
@@ -537,6 +541,7 @@ library
     , PythonHS.VM.IsTruthy    , PythonHS.VM.HasYieldInStmts
     , PythonHS.VM.LookupName
     , PythonHS.VM.LookupNameWithAttr
+    , PythonHS.VM.LoadAttrPath
     , PythonHS.VM.StoreNameWithAttr
     , PythonHS.VM.FindMethodFunctionName
     , PythonHS.VM.FindInstanceMutation
@@ -721,6 +726,7 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramPart15Spec
     , Test.Parser.ParseProgramDottedClassBaseSpec
     , Test.Parser.ParseProgramAssignChainSpec
+    , Test.Parser.ParseProgramGetAttrSpec
     , Test.Parser.ParseProgramAssignTupleValueSpec
     , Test.Parser.ParseProgramDottedAssignTargetSpec
     , Test.Parser.ParseProgramKwOnlyParamSpec

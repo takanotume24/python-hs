@@ -15,6 +15,10 @@ data Instruction
       { loadNameName :: String,
         loadNamePos :: Position
       }
+  | LoadAttr
+      { loadAttrName :: String,
+        loadAttrPos :: Position
+      }
   | StoreName {storeNameName :: String}
   | DeleteName {deleteNameTarget :: String}
   | BuildList {buildListCount :: Int}

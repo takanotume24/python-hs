@@ -56,6 +56,10 @@ compileExprAt config =
           entriesResult <- compileDictEntriesAt CompileDictEntriesAtConfig {compileDictEntriesAtCompileExpr = compileForDict, compileDictEntriesAtBaseIndex = baseIndex, compileDictEntriesAtEntries = entries}
           pure (CompileExprResult {compileExprResultCode = compileExprResultCode entriesResult ++ [BuildDict {buildDictCount = length entries}], compileExprResultEndIndex = compileExprResultEndIndex entriesResult + 1})
         IdentifierExpr {identifierExprName = name, identifierExprPos = pos} -> Right (CompileExprResult {compileExprResultCode = [LoadName {loadNameName = name, loadNamePos = pos}], compileExprResultEndIndex = baseIndex + 1})
+        GetAttrExpr {getAttrExprObj = objExpr, getAttrExprAttr = attrName, getAttrExprPos = pos} -> do
+          objResult <- compileExprAt' baseIndex objExpr
+          let code = compileExprResultCode objResult ++ [LoadAttr {loadAttrName = attrName, loadAttrPos = pos}]
+          pure (CompileExprResult {compileExprResultCode = code, compileExprResultEndIndex = compileExprResultEndIndex objResult + 1})
         UnaryMinusExpr {unaryMinusExprValue = unaryExpr, unaryMinusExprPos = pos} -> do
           unaryResult <- compileExprAt' baseIndex unaryExpr
           pure (CompileExprResult {compileExprResultCode = compileExprResultCode unaryResult ++ [ApplyUnaryMinus {applyUnaryMinusPos = pos}], compileExprResultEndIndex = compileExprResultEndIndex unaryResult + 1})

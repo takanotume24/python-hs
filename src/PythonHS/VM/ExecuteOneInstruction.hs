@@ -22,6 +22,8 @@ import PythonHS.VM.ExecuteInstantiateTopIfClassConfig (ExecuteInstantiateTopIfCl
 import PythonHS.VM.ExecuteJumpIfFalse (executeJumpIfFalse)
 import PythonHS.VM.ExecuteJumpIfFalseConfig (ExecuteJumpIfFalseConfig (..))
 import PythonHS.VM.ExecuteListComprehension (executeListComprehension)
+import PythonHS.VM.ExecuteLoadAttr (executeLoadAttr)
+import PythonHS.VM.ExecuteLoadAttrConfig (ExecuteLoadAttrConfig (..))
 import PythonHS.VM.ExecuteLoadName (executeLoadName)
 import PythonHS.VM.ExecuteLoadNameConfig (ExecuteLoadNameConfig (..))
 import PythonHS.VM.ExecuteLoopGuard (executeLoopGuard)
@@ -36,6 +38,8 @@ import PythonHS.VM.ExecuteRaiseTopInstructionConfig (ExecuteRaiseTopInstructionC
 import PythonHS.VM.ExecuteStackInstruction (executeStackInstruction)
 import PythonHS.VM.ExecuteStackInstructionConfig (ExecuteStackInstructionConfig (..))
 import PythonHS.VM.ExecuteStoreClassAttr (executeStoreClassAttr)
+import PythonHS.VM.ExecuteStoreName (executeStoreName)
+import PythonHS.VM.ExecuteStoreNameConfig (ExecuteStoreNameConfig (..))
 import PythonHS.VM.ExecuteUnpackToNames (executeUnpackToNames)
 import PythonHS.VM.FunctionInfo (FunctionInfo (..))
 import PythonHS.VM.HandleExceptionInstruction (handleExceptionInstruction)
@@ -45,7 +49,6 @@ import PythonHS.VM.LoopState (LoopState (..))
 import PythonHS.VM.PopValues (popValues)
 import PythonHS.VM.PopValuesConfig (PopValuesConfig (..))
 import PythonHS.VM.PopValuesResult (PopValuesResult (..))
-import PythonHS.VM.StoreNameWithAttr (storeNameWithAttr)
 import PythonHS.VM.ToIterableValues (toIterableValues)
 import PythonHS.VM.ToIterableValuesConfig (ToIterableValuesConfig (..))
 import PythonHS.VM.ToIterableValuesResult (ToIterableValuesResult (..))
@@ -66,19 +69,14 @@ executeOneInstruction execute state instruction =
                 PushConst value -> Right state {vmIp = vmIp state + 1, vmStack = value : vmStack state}
                 LoadName name pos ->
                   executeLoadName ExecuteLoadNameConfig {executeLoadNameState = state, executeLoadNameName = name, executeLoadNamePos = pos}
+                LoadAttr attrName attrPos ->
+                  executeLoadAttr ExecuteLoadAttrConfig {executeLoadAttrState = state, executeLoadAttrName = attrName, executeLoadAttrPos = attrPos}
                 DeclareGlobal name ->
                   Right state {vmIp = vmIp state + 1, vmEnv = (vmEnv state) {envGlobalDecls = Set.insert name (envGlobalDecls (vmEnv state))}}
                 DeclareNonlocal _ _ ->
                   Right state {vmIp = vmIp state + 1}
                 StoreName name ->
-                  case vmStack state of
-                    value : rest ->
-                      case storeNameWithAttr scopeCtx name value (envGlobals (vmEnv state)) (envLocals (vmEnv state)) of
-                        Left err -> Left err
-                        Right (newGlobals, newLocals) ->
-                          let newEnv = (vmEnv state) {envGlobals = newGlobals, envLocals = newLocals}
-                           in Right state {vmIp = vmIp state + 1, vmStack = rest, vmEnv = newEnv}
-                    _ -> Left "VM runtime error: store requires one value on stack"
+                  executeStoreName ExecuteStoreNameConfig {executeStoreNameState = state, executeStoreNameName = name}
                 DeleteName target -> executeDeleteName state (DeleteName target)
                 BuildList count ->
                   case popValues PopValuesConfig {popValuesCount = count, popValuesStack = vmStack state} of

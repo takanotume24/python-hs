@@ -118,3 +118,5 @@ transformImportAliases renameDefNames moduleAlias callAlias identAlias stmt =
             (fmap (transformExpr moduleAliases callAliases identAliases) maybeStart)
             (fmap (transformExpr moduleAliases callAliases identAliases) maybeEnd)
             pos
+        GetAttrExpr {getAttrExprObj = objExpr, getAttrExprAttr = attrName, getAttrExprPos = pos} ->
+          GetAttrExpr (transformExpr moduleAliases callAliases identAliases objExpr) attrName pos

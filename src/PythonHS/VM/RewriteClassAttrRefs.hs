@@ -35,6 +35,8 @@ rewriteClassAttrRefs config = case rewriteClassAttrRefsConfigExpr config of
     IndexExpr {indexExprBase = rewrite base, indexExprIndex = rewrite index, indexExprPos = pos}
   SliceExpr {sliceExprBase = base, sliceExprStart = start, sliceExprEnd = end, sliceExprPos = pos} ->
     SliceExpr {sliceExprBase = rewrite base, sliceExprStart = fmap rewrite start, sliceExprEnd = fmap rewrite end, sliceExprPos = pos}
+  GetAttrExpr {getAttrExprObj = obj, getAttrExprAttr = attrName, getAttrExprPos = pos} ->
+    GetAttrExpr {getAttrExprObj = rewrite obj, getAttrExprAttr = attrName, getAttrExprPos = pos}
   ListComprehensionExpr {listComprehensionExprValue = value, listComprehensionExprLoopName = loopName, listComprehensionExprIter = iter, listComprehensionExprPos = pos} ->
     ListComprehensionExpr {listComprehensionExprValue = rewrite value, listComprehensionExprLoopName = loopName, listComprehensionExprIter = rewrite iter, listComprehensionExprPos = pos}
   ListComprehensionClausesExpr {listComprehensionClausesExprValue = value, listComprehensionClausesExprClauses = clauses, listComprehensionClausesExprPos = pos} ->

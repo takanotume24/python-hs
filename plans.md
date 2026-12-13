@@ -936,14 +936,14 @@
 - 進捗: allowlist は 52 件から 85 件へ拡張。反復 iteration limit（2000 回）を撤去し、16/8/2 進リテラル（`ScanRadixInteger`）に対応して `test_int_literal` 6 件を追加した。ドライバのメソッド抽出は前方一致から「メソ名直後の文字が `(`」の厳密一致に修正済み。`raise <exc> from <cause>` を実装し、cause が例外クラスの場合は CPython の `do_raise` に合わせて引数なしインスタンス化する `InstantiateTopIfClass` 命令を追加した。`IndexError` / `KeyError` / `ZeroDivisionError` / `SyntaxError` のコンストラクタとプレフィックスに対応した。
 - 進捗（stdlib パースギャップ第1弾）: タプル return `return a, b`・タプル代入値 `x = a, b`・多段ドット代入ターゲット `a.b.c = value`・bare `*` 关键字専用マーカーと `*args` 後の关键字専用引数・リストターゲット分割代入 `[a, b] = value`・隣接 f-string の暗黙連結をパース/VM 対応した。关键字専用引数は `*args` 以降の引数を位置引数として束縛しないよう `BindCallArguments` を修正した。
 - 進捗（stdlib パースギャップ第2弾）: チェーン代入 `a = b = value` を新 `AssignChainStmt` ノードでパース/VM 対応した。値は1回だけ評価し、各ターゲットへ順に代入する（`DupTop` で値を複製）。クラス本体・関数内ローカル・モジュール export 収集にも対応。ついでに再コンパイルで表面化した既存の未使用 import 警告2件を除去した。
+- 進捗（stdlib パースギャップ第3弾）: 汎用属性アクセス `A().x` / `f().a.b` を新 `GetAttrExpr` ノードでパース/VM 対応した。`LoadAttr` 命令を追加し、`loadAttrPath` を `LoadAttrPath.hs` へ切り出してインスタンス/クラス/モジュールの属性・バインドメソッドを解決する。`ExecuteOneInstruction.hs` が 200 行上限に達したため `ExecuteLoadAttr` / `ExecuteStoreName` を別モジュールへ分離した。allowlist は 87 件・0 failed を維持。
 - 調査済みのギャップ（一部は対応済み）:
   - 対応済み: 16/8/2 進リテラル、反復 iteration limit 撤去、`raise ... from` 句、追加例外クラス
-  - 対応済み: タプル return・タプル代入値・多段ドット代入ターゲット・bare `*` 关键字専用マーカー・`*args` 後关键字専用引数・リストターゲット分割代入・隣接 f-string 連結・チェーン代入 `a = b = value`
+  - 対応済み: タプル return・タプル代入値・多段ドット代入ターゲット・bare `*` 关键字専用マーカー・`*args` 後关键字専用引数・リストターゲット分割代入・隣接 f-string 連結・チェーン代入 `a = b = value`・汎用属性アクセス `A().x`（`GetAttrExpr` / `LoadAttr` 命令）
   - 対応済み（shim）: `import types` を `cpython-shim/types.py` で解決（本体 `types.py` の async def パース失敗を回避）
   - 対応済み（shim）: `import errno` を `cpython-shim/errno.py`（Linux x86-64 の定数 + `errorcode` + `strerror`）で解決
   - 未対応: dict 内包表記、bool が int と同一表現（`assertIsNot(int(True), True)` 系が失敗）、スライス代入がエイリアスへ反映されない → 該当テストは当面除外
   - 未対応（stdlib モジュールのパースギャップ。インポート経由で many tests をブロック）:
-    - 汎用属性アクセス `A().m` / `sys.getwindowsversion().platform`（os_helper.py）→ 新 `GetAttrExpr` が必要
     - `async def`（contextlib.py）
     - Starred 分割代入 `a, *b = item`（bytecode_helper.py）→ `UnpackToNames` 命令の変更が必要
 - 全量探索: `third_party/cpython/Lib/test` 全体（406 ファイル・約 16,700 メソッド）をドライバで一括実行し、PASS かつ決定的なものののみを採用する方針。ヘルパー/クラス属性依存・`test.support` 依存・非決定的（時刻/乱数/OS/ネットワーク）なものは除外。

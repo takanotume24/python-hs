@@ -34,3 +34,4 @@ exprPos expr =
     CallValueExpr {callValueExprPos} -> callValueExprPos
     IndexExpr {indexExprPos} -> indexExprPos
     SliceExpr {sliceExprPos} -> sliceExprPos
+    GetAttrExpr {getAttrExprPos} -> getAttrExprPos

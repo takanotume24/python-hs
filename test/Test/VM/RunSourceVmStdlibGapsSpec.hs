@@ -48,6 +48,28 @@ spec = describe "runSourceVm stdlib parser gaps" $ do
     it "supports chains in function locals" $ do
       runSourceVm "def f():\n    x = y = 2\n    return x + y\nprint f()\n" `shouldBe` Right ["4"]
 
+  describe "attribute access on computed values" $ do
+    it "reads a class attribute from a fresh instance" $ do
+      runSourceVm "class A:\n    x = 5\nprint A().x\n" `shouldBe` Right ["5"]
+
+    it "reads an instance attribute set in __init__" $ do
+      runSourceVm "class A:\n    def __init__(self):\n        self.y = 3\nprint A().y\n" `shouldBe` Right ["3"]
+
+    it "reads an attribute from a function result" $ do
+      runSourceVm "class A:\n    x = 5\ndef getA():\n    return A()\nprint getA().x\n" `shouldBe` Right ["5"]
+
+    it "chains attribute access through instances" $ do
+      runSourceVm "class B:\n    v = 9\nclass A:\n    def __init__(self):\n        self.b = B()\nprint A().b.v\n" `shouldBe` Right ["9"]
+
+    it "works inside f-strings" $ do
+      runSourceVm "class A:\n    x = 5\nprint f\"v={A().x}\"\n" `shouldBe` Right ["v=5"]
+
+    it "binds a method accessed on an instance" $ do
+      runSourceVm "class A:\n    def get(self):\n        return 7\ng = A().get\nprint g()\n" `shouldBe` Right ["7"]
+
+    it "raises an attribute error for a missing attribute" $ do
+      runSourceVm "class A:\n    x = 5\nprint A().missing\n" `shouldBe` Left "Attribute error: undefined attribute missing at 3:10"
+
   describe "adjacent f-strings" $ do
     it "concatenates adjacent f-string literals" $ do
       runSourceVm "print f\"a{1 + 1}\" f\"b{2 + 2}\"\n" `shouldBe` Right ["a2b4"]

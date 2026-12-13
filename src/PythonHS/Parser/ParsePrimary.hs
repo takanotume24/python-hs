@@ -169,6 +169,9 @@ parsePrimary config = do
       parsePostfix subscriptExpr afterSubscript
     parsePostfix (IdentifierExpr receiverName receiverPos) (Token DotToken _ _ : Token IdentifierToken attrName _ : rest) =
       parsePostfix (IdentifierExpr {identifierExprName = receiverName ++ "." ++ attrName, identifierExprPos = receiverPos}) rest
+    -- Attribute access on a computed receiver such as A().x or f().a.b.
+    parsePostfix receiverExpr (Token DotToken _ dotPos : Token IdentifierToken attrName _ : rest) =
+      parsePostfix (GetAttrExpr {getAttrExprObj = receiverExpr, getAttrExprAttr = attrName, getAttrExprPos = dotPos}) rest
     parsePostfix expr rest = Right (ParseResult {parseResultValue = expr, parseResultRemaining = rest})
 
     parseArguments (Token RParenToken _ _ : rest) = Right (ParseResult {parseResultValue = [], parseResultRemaining = rest})

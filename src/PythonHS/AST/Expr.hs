@@ -128,4 +128,9 @@ data Expr
         sliceExprEnd :: Maybe Expr,
         sliceExprPos :: Position
       }
+  | GetAttrExpr
+      { getAttrExprObj :: Expr,
+        getAttrExprAttr :: String,
+        getAttrExprPos :: Position
+      }
   deriving (Eq, Show)

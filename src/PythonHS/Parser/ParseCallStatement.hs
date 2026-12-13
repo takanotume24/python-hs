@@ -23,6 +23,7 @@ parseCallStatement tokens =
       CallExpr {} -> True
       CallValueExpr {} -> True
       IdentifierExpr {identifierExprName = attrPath} -> elem '.' attrPath
+      GetAttrExpr {} -> True
       _ -> False
 
     isStatementEnd restTokens = case restTokens of
