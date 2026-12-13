@@ -74,6 +74,7 @@ import PythonHS.Parser.ParseWithStmt (parseWithStmt)
 import PythonHS.Parser.ParseWithStmtConfig (ParseWithStmtConfig (..))
 import PythonHS.Parser.ParseYieldStmt (parseYieldStmt)
 import PythonHS.Parser.ParseYieldStmtConfig (ParseYieldStmtConfig (..))
+import PythonHS.Parser.TokenAsIdentifier (tokenAsIdentifier)
 
 parseStatement :: [Token] -> Either ParseError (ParseResult Stmt)
 parseStatement tokenStream =
@@ -97,6 +98,8 @@ parseStatement tokenStream =
           let valueExpr = parseResultValue valueResult
           (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
           Right (ParseResult {parseResultValue = ReturnStmt {returnStmtValue = tupleValueExpr, returnStmtPos = pos}, parseResultRemaining = remaining})
+        Token {tokenType = YieldToken, position = pos} : rest@(Token {tokenType = NewlineToken} : _) ->
+          Right (ParseResult {parseResultValue = YieldStmt {yieldStmtValue = NoneExpr {noneExprPos = pos}, yieldStmtPos = pos}, parseResultRemaining = rest})
         Token {tokenType = YieldToken, position = pos} : rest ->
           parseYieldStmt (ParseYieldStmtConfig {parseYieldStmtExpr = parseExpr, parseYieldStmtPos = pos, parseYieldStmtTokenStream = rest})
         Token {tokenType = RaiseToken, position = pos} : rest ->
@@ -177,8 +180,11 @@ parseStatement tokenStream =
         Token {tokenType = IdentifierToken, lexeme = firstName} : rest -> goDotted firstName rest
         _ -> Nothing
       where
-        goDotted targetName (Token {tokenType = DotToken} : Token {tokenType = IdentifierToken, lexeme = attr} : rest) =
-          goDotted (targetName ++ "." ++ attr) rest
+        -- A keyword after the dot is the attribute name, e.g. @self.case = ...@.
+        goDotted targetName (Token {tokenType = DotToken} : nameToken : rest)
+          | Just attrIdent <- tokenAsIdentifier nameToken,
+            Token {lexeme = attr} <- attrIdent =
+              goDotted (targetName ++ "." ++ attr) rest
         goDotted targetName (Token {tokenType = AssignToken} : valueTokens) = Just (targetName, valueTokens)
         goDotted _ _ = Nothing
 

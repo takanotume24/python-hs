@@ -2308,3 +2308,12 @@
 - [x] P150-2: allowlist（87 件）との差分から新規採用候補 7 件を特定（test_long.py の任意精度整数系 6 件 + test_keywordonlyarg.py::test_mangling）
 - [x] P150-3: bulk スナップショット時点では PASS いなかった 2 件（test_try_finally_no_exception / test_all_keywords_fail_to_be_used_as_names）が、現在のコードでは PASS することを allowlist 全体実行で確認（リグレッションなし）
 - [x] P150-4: allowlist を 94 件に更新し、`cabal run run-cpython-test` で 94 cases, 0 failed を確認
+
+## 現在のスコープ（P151: パーサ欠落の修正 Wave 1 — バルク実行の parse エラー上位カテゴリ）
+- [x] P151-1: カンマ終端アンパック（`warn, = warns`）— `parseUnpackNames` がカンマ後に `AssignToken` を見て名前リストを終了（`ParseProgramTrailingCommaUnpackSpec`）
+- [x] P151-2: 裸の `yield`（値なし）— `YieldToken : NewlineToken` を `NoneExpr` 付きの `YieldStmt` として受理（`ParseProgramBareYieldSpec`）
+- [x] P151-3: `except` のドット付き例外名（`except a.b.C:`）— `collectDottedName` でセグメントを連結（`ParseProgramDottedExceptSpec`）
+- [x] P151-4: ドット以降のキーワード属性名（`re.match` / `.case` / `self.case = ...`）— 新ヘルパ `TokenAsIdentifier.tokenAsIdentifier` を追加し `ParsePrimary` のドット後置句と `ParseStatement.goDotted` でキーワードトークンを識別子として受理（`ParseProgramKeywordAttributeSpec`）
+- [x] P151-5: `third_party/cpython/Lib/test/support/warnings_helper.py` がパース可能になることを確認
+- [x] P151-6: 全テスト PASS（1867 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
+- [ ] P151-7: バルク実行を再実行し、parse エラー 15,190 件の内訳を新カテゴリ（async/await 等）で分析して次の修正 Wave を決める

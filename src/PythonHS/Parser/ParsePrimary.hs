@@ -3,7 +3,7 @@ module PythonHS.Parser.ParsePrimary (parsePrimary) where
 import PythonHS.AST.BinaryOperator (BinaryOperator (AddOperator))
 import PythonHS.AST.Expr (Expr (..))
 import PythonHS.Lexer.Position (Position (..))
-import PythonHS.Lexer.Token (Token (Token), position)
+import PythonHS.Lexer.Token (Token (Token), lexeme, position)
 import PythonHS.Lexer.TokenType
   ( TokenType
       ( BytesToken,
@@ -47,6 +47,7 @@ import PythonHS.Parser.ParsePrimaryConfig (ParsePrimaryConfig (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
 import PythonHS.Parser.ParseSubscriptExpr (parseSubscriptExpr)
 import PythonHS.Parser.ParseSubscriptExprConfig (ParseSubscriptExprConfig (..))
+import PythonHS.Parser.TokenAsIdentifier (tokenAsIdentifier)
 
 parsePrimary :: ParsePrimaryConfig -> Either ParseError (ParseResult Expr)
 parsePrimary config = do
@@ -157,21 +158,26 @@ parsePrimary config = do
       let args = parseResultValue argsResult
           afterArgs = parseResultRemaining argsResult
       parsePostfix (CallValueExpr {callValueExprCallee = calleeExpr, callValueExprArgs = args, callValueExprPos = exprPos calleeExpr}) afterArgs
-    parsePostfix receiverExpr (Token DotToken _ _ : Token IdentifierToken methodName methodPos : Token LParenToken _ _ : rest) = do
-      argsResult <- parseArguments rest
-      let args = parseResultValue argsResult
-          afterArgs = parseResultRemaining argsResult
-      parsePostfix (CallExpr {callExprName = methodName, callExprArgs = receiverExpr : args, callExprPos = methodPos}) afterArgs
+    -- Attribute access and method calls, e.g. @re.match(...)@ or @obj.attr@.
+    -- A keyword after the dot is the attribute name (soft keywords qualify).
+    parsePostfix receiverExpr (Token DotToken _ dotPos : nameToken : afterName)
+      | Just attrIdent <- tokenAsIdentifier nameToken,
+        Token {lexeme = attrName, position = attrPos} <- attrIdent =
+          case afterName of
+            Token LParenToken _ _ : argsTokens -> do
+              argsResult <- parseArguments argsTokens
+              parsePostfix (CallExpr {callExprName = attrName, callExprArgs = receiverExpr : parseResultValue argsResult, callExprPos = attrPos}) (parseResultRemaining argsResult)
+            _ ->
+              let chainedExpr = case receiverExpr of
+                    IdentifierExpr {identifierExprName = receiverName, identifierExprPos = receiverPos} ->
+                      IdentifierExpr {identifierExprName = receiverName ++ "." ++ attrName, identifierExprPos = receiverPos}
+                    _ -> GetAttrExpr {getAttrExprObj = receiverExpr, getAttrExprAttr = attrName, getAttrExprPos = dotPos}
+               in parsePostfix chainedExpr afterName
     parsePostfix receiverExpr (Token LBracketToken _ pos : rest) = do
       subResult <- parseSubscriptExpr (ParseSubscriptExprConfig {parseSubscriptExprFn = parsePrimaryExpr config, parseSubscriptExprReceiver = receiverExpr, parseSubscriptExprPos = pos, parseSubscriptExprTokenStream = rest})
       let subscriptExpr = parseResultValue subResult
           afterSubscript = parseResultRemaining subResult
       parsePostfix subscriptExpr afterSubscript
-    parsePostfix (IdentifierExpr receiverName receiverPos) (Token DotToken _ _ : Token IdentifierToken attrName _ : rest) =
-      parsePostfix (IdentifierExpr {identifierExprName = receiverName ++ "." ++ attrName, identifierExprPos = receiverPos}) rest
-    -- Attribute access on a computed receiver such as A().x or f().a.b.
-    parsePostfix receiverExpr (Token DotToken _ dotPos : Token IdentifierToken attrName _ : rest) =
-      parsePostfix (GetAttrExpr {getAttrExprObj = receiverExpr, getAttrExprAttr = attrName, getAttrExprPos = dotPos}) rest
     parsePostfix expr rest = Right (ParseResult {parseResultValue = expr, parseResultRemaining = rest})
 
     parseArguments (Token RParenToken _ _ : rest) = Right (ParseResult {parseResultValue = [], parseResultRemaining = rest})

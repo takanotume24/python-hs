@@ -4,7 +4,8 @@ import PythonHS.Lexer.Position (Position (..))
 import PythonHS.Lexer.Token (Token (..))
 import PythonHS.Lexer.TokenType
   ( TokenType
-      ( CommaToken,
+      ( AssignToken,
+        CommaToken,
         IdentifierToken
       ),
   )
@@ -20,6 +21,10 @@ parseUnpackNames config =
           parseUnpackNames (ParseUnpackNamesConfig {unpackNamesAcc = acc ++ [name], unpackNamesTokens = rest})
         Token {tokenType = IdentifierToken, lexeme = name} : rest ->
           Right (ParseResult {parseResultValue = acc ++ [name], parseResultRemaining = rest})
+        -- Trailing comma before '=' (e.g. @warn, = warns@) ends the name
+        -- list; the remaining tokens still start with the assign token.
+        Token {tokenType = AssignToken} : _ ->
+          Right (ParseResult {parseResultValue = acc, parseResultRemaining = unpackNamesTokens config})
         Token {position = pos'} : _ ->
           Left (ExpectedExpression {parseErrorPosition = pos'})
         _ ->

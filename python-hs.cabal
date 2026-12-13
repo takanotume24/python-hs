@@ -297,6 +297,7 @@ library
     , PythonHS.Parser.ParseUnpackAssign
     , PythonHS.Parser.ParseUnpackAssignConfig
     , PythonHS.Parser.ParseUnpackNames
+    , PythonHS.Parser.TokenAsIdentifier
     , PythonHS.Evaluator.BindContextResult
     , PythonHS.Evaluator.EnterContextManager
     , PythonHS.Evaluator.ExitContextManager
@@ -772,6 +773,10 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramDottedAssignTargetSpec
     , Test.Parser.ParseProgramKwOnlyParamSpec
     , Test.Parser.ParseProgramListUnpackTargetSpec
+    , Test.Parser.ParseProgramTrailingCommaUnpackSpec
+    , Test.Parser.ParseProgramBareYieldSpec
+    , Test.Parser.ParseProgramDottedExceptSpec
+    , Test.Parser.ParseProgramKeywordAttributeSpec
     , Test.Parser.ParseProgramReturnTupleSpec
     , Test.Parser.ParserErrorPart1Spec
     , Test.Parser.ParserErrorPart2Spec

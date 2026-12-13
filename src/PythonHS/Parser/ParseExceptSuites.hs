@@ -9,6 +9,7 @@ import PythonHS.Lexer.TokenType
       ( AsToken,
         ColonToken,
         CommaToken,
+        DotToken,
         ExceptToken,
         IdentifierToken,
         LParenToken,
@@ -60,19 +61,28 @@ parseExceptSuites config =
       _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
 
     parseExceptTypeNames (Token {tokenType = IdentifierToken, lexeme = name} : rest) =
-      Right (ParseResult {parseResultValue = Just [name], parseResultRemaining = rest})
+      let (dottedName, afterName) = collectDottedName name rest
+       in Right (ParseResult {parseResultValue = Just [dottedName], parseResultRemaining = afterName})
     parseExceptTypeNames (Token {tokenType = LParenToken} : rest) =
       parseParenthesizedNames rest
     parseExceptTypeNames tokens = Right (ParseResult {parseResultValue = Nothing, parseResultRemaining = tokens})
 
+    -- \| Extend an except type name with dotted segments, e.g. @a.b.C@.
+    collectDottedName acc (Token {tokenType = DotToken} : Token {tokenType = IdentifierToken, lexeme = part} : moreTokens) =
+      collectDottedName (acc ++ "." ++ part) moreTokens
+    collectDottedName acc remainingTokens = (acc, remainingTokens)
+
     parseParenthesizedNames tokens = case tokens of
-      Token {tokenType = IdentifierToken, lexeme = first} : rest -> parseParenNamesTail [first] rest
+      Token {tokenType = IdentifierToken, lexeme = first} : rest ->
+        let (dottedName, afterName) = collectDottedName first rest
+         in parseParenNamesTail [dottedName] afterName
       Token {tokenType = _, position = pos} : _ -> Left (ExpectedExpression {parseErrorPosition = pos})
       _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
 
     parseParenNamesTail acc tokens = case tokens of
       Token {tokenType = CommaToken} : Token {tokenType = IdentifierToken, lexeme = next} : rest ->
-        parseParenNamesTail (next : acc) rest
+        let (dottedName, afterName) = collectDottedName next rest
+         in parseParenNamesTail (dottedName : acc) afterName
       Token {tokenType = RParenToken} : rest ->
         Right (ParseResult {parseResultValue = Just (reverse acc), parseResultRemaining = rest})
       Token {tokenType = _, position = pos} : _ -> Left (ExpectedExpression {parseErrorPosition = pos})
