@@ -14,6 +14,15 @@ collectClassAttrs items =
           if isSimpleName name
             then ClassAttrItem {classAttrItemName = name, classAttrItemExpr = value} : collectClassAttrs restItems
             else collectClassAttrs restItems
+        AssignChainStmt {assignChainStmtTargets = targets, assignChainStmtValue = value} ->
+          concatMap
+            ( \targetName ->
+                if isSimpleName targetName
+                  then [ClassAttrItem {classAttrItemName = targetName, classAttrItemExpr = value}]
+                  else []
+            )
+            targets
+            ++ collectClassAttrs restItems
         AnnAssignStmt {annAssignStmtName = name, annAssignStmtValue = Just value} ->
           if isSimpleName name && not (isDataclassFieldCall value)
             then ClassAttrItem {classAttrItemName = name, classAttrItemExpr = value} : collectClassAttrs restItems

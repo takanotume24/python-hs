@@ -10,6 +10,7 @@ collectExports modulePath stmts =
     ( \acc stmt ->
         case stmt of
           AssignStmt {assignStmtName = name} -> Map.insert name (moduleMemberName name) acc
+          AssignChainStmt {assignChainStmtTargets = targets} -> foldl (\exportsMap targetName -> Map.insert targetName (moduleMemberName targetName) exportsMap) acc targets
           AssignUnpackStmt {assignUnpackStmtNames = names} -> foldl (\m name -> Map.insert name (moduleMemberName name) m) acc names
           AnnAssignStmt {annAssignStmtName = name, annAssignStmtValue = Just _} -> Map.insert name (moduleMemberName name) acc
           FunctionDefStmt {functionDefStmtName = name} -> Map.insert name (moduleMemberName name) acc

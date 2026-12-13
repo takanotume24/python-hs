@@ -79,6 +79,12 @@ compileProgram Program {programStmts = stmts} = do
           exprResult <- compileExprAt' baseIndex expr
           let code = compileExprResultCode exprResult ++ [StoreName {storeNameName = name}]
           pure (CompileExprResult {compileExprResultCode = code, compileExprResultEndIndex = compileExprResultEndIndex exprResult + 1})
+        AssignChainStmt {assignChainStmtTargets = targets, assignChainStmtValue = expr} -> do
+          exprResult <- compileExprAt' baseIndex expr
+          let dupCount = length targets - 1
+              code = compileExprResultCode exprResult ++ replicate dupCount DupTop ++ [StoreName {storeNameName = targetName} | targetName <- targets]
+              instructionCount = dupCount + length targets
+          pure (CompileExprResult {compileExprResultCode = code, compileExprResultEndIndex = compileExprResultEndIndex exprResult + instructionCount})
         AssignUnpackStmt {assignUnpackStmtNames = names, assignUnpackStmtValue = expr, assignUnpackStmtPos = pos} -> do
           exprResult <- compileExprAt' baseIndex expr
           let code = compileExprResultCode exprResult ++ [UnpackToNames {unpackToNamesNames = names, unpackToNamesPos = pos}]

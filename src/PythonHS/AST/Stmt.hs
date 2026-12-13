@@ -17,6 +17,11 @@ data Stmt
         assignStmtValue :: Expr,
         assignStmtPos :: Position
       }
+  | AssignChainStmt
+      { assignChainStmtTargets :: [String],
+        assignChainStmtValue :: Expr,
+        assignChainStmtPos :: Position
+      }
   | AssignUnpackStmt
       { assignUnpackStmtNames :: [String],
         assignUnpackStmtValue :: Expr,

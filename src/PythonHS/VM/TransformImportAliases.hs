@@ -12,6 +12,8 @@ transformImportAliases renameDefNames moduleAlias callAlias identAlias stmt =
   case stmt of
     AssignStmt {assignStmtName = name, assignStmtValue = expr, assignStmtPos = pos} ->
       AssignStmt (renameName renameDefNames callAlias name) (transformExpr moduleAlias callAlias identAlias expr) pos
+    AssignChainStmt {assignChainStmtTargets = targets, assignChainStmtValue = expr, assignChainStmtPos = pos} ->
+      AssignChainStmt (fmap (renameName renameDefNames callAlias) targets) (transformExpr moduleAlias callAlias identAlias expr) pos
     AssignUnpackStmt {assignUnpackStmtNames = names, assignUnpackStmtValue = expr, assignUnpackStmtPos = pos} ->
       AssignUnpackStmt (fmap (renameName renameDefNames callAlias) names) (transformExpr moduleAlias callAlias identAlias expr) pos
     AnnAssignStmt {annAssignStmtName = name, annAssignStmtAnnotation = annotation, annAssignStmtValue = maybeExpr, annAssignStmtPos = pos} ->

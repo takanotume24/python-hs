@@ -42,6 +42,8 @@ import PythonHS.Lexer.TokenType
 import PythonHS.Parser.ParseAnnAssignStmt (parseAnnAssignStmt)
 import PythonHS.Parser.ParseAnnAssignStmtConfig (ParseAnnAssignStmtConfig (..))
 import PythonHS.Parser.ParseAssertStmt (parseAssertStmt)
+import PythonHS.Parser.ParseAssignChainStmt (parseAssignChainStmt)
+import PythonHS.Parser.ParseAssignChainStmtConfig (ParseAssignChainStmtConfig (..))
 import PythonHS.Parser.ParseAugAssignStmt (parseAugAssignStmt)
 import PythonHS.Parser.ParseAugAssignStmtConfig (ParseAugAssignStmtConfig (..))
 import PythonHS.Parser.ParseClassStmt (parseClassStmt)
@@ -114,6 +116,8 @@ parseStatement tokenStream =
           parseUnpackAssign (ParseUnpackAssignConfig {parseUnpackAssignFirstName = firstName, parseUnpackAssignPos = pos, parseUnpackAssignTokenStream = rest})
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = ColonToken} : rest ->
           parseAnnAssignStmt (ParseAnnAssignStmtConfig {parseAnnAssignStmtExpr = parseExpr, parseAnnAssignStmtName = name, parseAnnAssignStmtPos = pos, parseAnnAssignStmtTokenStream = rest})
+        Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = AssignToken} : rest@(Token {tokenType = IdentifierToken} : Token {tokenType = AssignToken} : _) ->
+          parseAssignChainStmt (ParseAssignChainStmtConfig {parseAssignChainStmtFirstName = name, parseAssignChainStmtPos = pos, parseAssignChainStmtTokenStream = rest})
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = AssignToken} : rest -> do
           valueResult <- parseExpr rest
           let valueExpr = parseResultValue valueResult

@@ -43,6 +43,10 @@ evalStatements env fenv outputs (stmt : rest) =
     AssignStmt {assignStmtName, assignStmtValue} -> do
       (val, exprOuts, envAfterExpr) <- extractResult <$> evalExpr' assignStmtValue
       evalStatements (Map.insert assignStmtName val envAfterExpr) fenv (outputs ++ exprOuts) rest
+    AssignChainStmt {assignChainStmtTargets, assignChainStmtValue} -> do
+      (val, exprOuts, envAfterExpr) <- extractResult <$> evalExpr' assignChainStmtValue
+      let envAfterChain = foldl (\env name -> Map.insert name val env) envAfterExpr assignChainStmtTargets
+      evalStatements envAfterChain fenv (outputs ++ exprOuts) rest
     AssignUnpackStmt {assignUnpackStmtPos} ->
       Left $ "Runtime error: tuple unpack assignment is only supported in vm engine at " ++ showPos assignUnpackStmtPos
     AnnAssignStmt {annAssignStmtName, annAssignStmtValue} ->

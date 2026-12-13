@@ -9,6 +9,7 @@ stmtPosition :: Stmt -> Position
 stmtPosition stmt =
   case stmt of
     AssignStmt {assignStmtPos} -> assignStmtPos
+    AssignChainStmt {assignChainStmtPos} -> assignChainStmtPos
     AssignUnpackStmt {assignUnpackStmtPos} -> assignUnpackStmtPos
     AnnAssignStmt {annAssignStmtPos} -> annAssignStmtPos
     AssertStmt {assertStmtPos} -> assertStmtPos

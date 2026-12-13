@@ -35,6 +35,19 @@ spec = describe "runSourceVm stdlib parser gaps" $ do
     it "unpacks a list literal into names" $ do
       runSourceVm "[a, b] = [1, 2]\nprint a - b\n" `shouldBe` Right ["-1"]
 
+  describe "chained assignment" $ do
+    it "assigns the same value to every target" $ do
+      runSourceVm "x = y = 5\nprint x + y\n" `shouldBe` Right ["10"]
+
+    it "evaluates the value only once" $ do
+      runSourceVm "def f():\n    print 'called'\n    return 3\na = b = f()\nprint a + b\n" `shouldBe` Right ["called", "6"]
+
+    it "supports chains inside a class body" $ do
+      runSourceVm "class C:\n    A = B = 3\nprint C.A + C.B\n" `shouldBe` Right ["6"]
+
+    it "supports chains in function locals" $ do
+      runSourceVm "def f():\n    x = y = 2\n    return x + y\nprint f()\n" `shouldBe` Right ["4"]
+
   describe "adjacent f-strings" $ do
     it "concatenates adjacent f-string literals" $ do
       runSourceVm "print f\"a{1 + 1}\" f\"b{2 + 2}\"\n" `shouldBe` Right ["a2b4"]

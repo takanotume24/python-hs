@@ -14,6 +14,7 @@ collectFunctionLocalDecls params stmts globalDecls =
     collectFromStmt stmt =
       case stmt of
         AssignStmt {assignStmtName = name} -> addSimpleName name
+        AssignChainStmt {assignChainStmtTargets = targets} -> Set.fromList (filter (not . isAttrPath) targets)
         AddAssignStmt {addAssignStmtName = name} -> addSimpleName name
         SubAssignStmt {subAssignStmtName = name} -> addSimpleName name
         MulAssignStmt {mulAssignStmtName = name} -> addSimpleName name

@@ -190,6 +190,8 @@ library
     , PythonHS.Parser.ParsePrimaryConfig
     , PythonHS.Parser.ParseAnnAssignStmt
     , PythonHS.Parser.ParseAnnAssignStmtConfig
+    , PythonHS.Parser.ParseAssignChainStmt
+    , PythonHS.Parser.ParseAssignChainStmtConfig
     , PythonHS.Parser.ParseAugAssignOperator
     , PythonHS.Parser.ParseAugAssignStmt
     , PythonHS.Parser.ParseAugAssignStmtConfig
@@ -718,6 +720,7 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramPart14Spec
     , Test.Parser.ParseProgramPart15Spec
     , Test.Parser.ParseProgramDottedClassBaseSpec
+    , Test.Parser.ParseProgramAssignChainSpec
     , Test.Parser.ParseProgramAssignTupleValueSpec
     , Test.Parser.ParseProgramDottedAssignTargetSpec
     , Test.Parser.ParseProgramKwOnlyParamSpec
