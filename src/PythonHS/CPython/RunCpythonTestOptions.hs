@@ -6,5 +6,9 @@ import PythonHS.CPython.RunCpythonTestConfig (RunCpythonTestConfig)
 data RunCpythonTestOptions = RunCpythonTestOptions
   { runCpythonTestOptionsConfig :: RunCpythonTestConfig,
     runCpythonTestOptionsJson :: Bool,
-    runCpythonTestOptionsList :: Bool
+    runCpythonTestOptionsList :: Bool,
+    runCpythonTestOptionsBulk :: Bool,
+    runCpythonTestOptionsAll :: Bool,
+    runCpythonTestOptionsJobs :: Maybe Int,
+    runCpythonTestOptionsPassOutPath :: Maybe FilePath
   }

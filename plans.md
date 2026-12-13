@@ -2278,3 +2278,27 @@
 - [ ] P147-5: 新リポジトリを remote へ push する（リモート作成と origin 設定は完了。push はユーザーが実施）
 - [x] P147-9: `vendor/haskell-structure-lint` を git submodule に置き換える（`.gitmodules` は GitHub URL を参照）
 - メモ: ローカル雛形は `/tmp/opencode/haskell-structure-lint`（コミット `5418b73`、origin は `git@github.com:takanotume24/haskell-structure-lint.git`）。python-hs の submodule は同コミットを指す。
+
+## 現在のスコープ（P148: CPython バルクテスト CLI とハング監視機構）
+- [x] P148-1: `run-cpython-test` にバルク実行モードを追加（`--bulk` / `--all` / `--jobs N` / `--out FILE`）
+- [x] P148-2: 並行実行を `forkIO` + `MVar` で実装（base のみ使用、`-threaded` + `rts` 依存追加）
+- [x] P148-3: ハング原因の修正 — 非スレッド RTS では forkIO リンク先スレッドの例外が親の `takeMVar` に伝播しないため、チャンクごとに例外を捕捉して再送出する方式に変更
+- [x] P148-4: バルク用ライブラリモジュールを追加（`ChunkList` / `RunChunksConcurrently` / `RunCaseIds` / `ListCpythonTestFiles` / `LoadAllCaseIds` / `BulkRunConfig` / `WritePassCaseLines` / `RunCpythonTestBulk`）
+- [x] P148-5: バルク用 spec を追加（`ChunkListSpec` / `RunChunksConcurrentlySpec` / `LoadAllCaseIdsSpec` / `WritePassCaseLinesSpec` / `RunCpythonTestBulkSpec` / `RunCpythonTestCliSpec`）
+- [x] P148-6: ハング監視 CLI `watch-process` を追加（`--poll` / `--heartbeat` / `--stall-warn` / `--stall-kill` フラグ、SIGTERM によるストールキル、スポーン失敗の報告）
+- [x] P148-7: `watch-process` のライブラリモジュール 9 個と `WatchProcessSpec`（6 examples）を追加
+- [x] P148-8: テストごとのタイムアウト機構 `PythonHS.TestSupport.WithExampleTimeout` を追加（デフォルト 30 秒、`PYTHON_HS_TEST_TIMEOUT` で上書き、ハングしたテストはバックグラウンドで残り他テストを塞がない）
+- [x] P148-9: バルク/VM実行/watch-process 系 spec の `it` ブロックすべてにタイムアウトを適用
+- [x] P148-10: `createProcess` の戻り値タプル順序（stdin, stdout, stderr）の誤束縛を修正し `watch-process` のパイプ生成失敗を解消
+- [x] P148-11: ドキュメント追加（`doc/cpython-test-status.md`、README の CPython 互換状況セクション、AGENTS.md の CLI 化ルール）
+- [x] P148-12: 全テスト PASS（1850 + 31 examples, 0 failures）
+
+## 現在のスコープ（P149: 品質ゲートへの監視・自動停止の組込み）
+- [x] P149-1: `quality-gate` の各ステップを `runWatchedProcess` 経由で実行するよう変更（出力のライブストリーム表示）
+- [x] P149-2: `PythonHS.QualityGate.GateWatchdogConfigFrom` を追加（環境変数 `QUALITY_GATE_*` から監視閾値を構築、無効値はデフォルトに fallback）
+- [x] P149-3: 監視のデフォルト値を確定（poll=1秒 / heartbeat=0 / stall警告=120秒 / 自動キル=900秒、`QUALITY_GATE_STALL_KILL_SECONDS=0` で自動キル無効）
+- [x] P149-4: `GateWatchdogConfigFromSpec` を追加（デフォルト/上書き/0による無効化/無効値 fallback の 4 examples）
+- [x] P149-5: `ExampleTimeoutError` をレコード構文の専用モジュールへ分離し、check-structure / detect-positional-args の違反を解消
+- [x] P149-6: example ごとのタイムアウト（`PYTHON_HS_TEST_TIMEOUT`、デフォルト 30 秒）をリスクの高い spec に適用した状態を維持
+- [x] P149-7: README に品質ゲートの監視・自動停止の挙動と環境変数を追記
+- [x] P149-8: 全テスト PASS（1854 + 31 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認

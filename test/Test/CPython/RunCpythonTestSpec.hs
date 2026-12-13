@@ -6,6 +6,7 @@ import PythonHS.CPython.CaseId (CaseId (..))
 import PythonHS.CPython.CaseReport (CaseReport (..))
 import PythonHS.CPython.RunCpythonTest (runCpythonTest)
 import PythonHS.CPython.RunCpythonTestConfig (RunCpythonTestConfig (..))
+import PythonHS.TestSupport.WithExampleTimeout (withExampleTimeout)
 import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -13,7 +14,7 @@ import Test.Hspec (Spec, describe, it, shouldBe)
 
 spec :: Spec
 spec = describe "runCpythonTest" $ do
-  it "runs an allowlisted test method and reports success" $ do
+  it "runs an allowlisted test method and reports success" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
@@ -49,7 +50,7 @@ spec = describe "runCpythonTest" $ do
               }
           ]
 
-  it "extracts the exact method when another method shares the prefix" $ do
+  it "extracts the exact method when another method shares the prefix" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
@@ -79,7 +80,7 @@ spec = describe "runCpythonTest" $ do
         Right [CaseReport {caseReportFailure = Nothing}] -> pure ()
         Right other -> fail ("unexpected result: " ++ show other)
 
-  it "classifies a failing assertion" $ do
+  it "classifies a failing assertion" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
@@ -108,7 +109,7 @@ spec = describe "runCpythonTest" $ do
           category `shouldBe` AssertionFailure
         Right other -> fail ("unexpected result: " ++ show other)
 
-  it "calls setUp automatically before an allowlisted method" $ do
+  it "calls setUp automatically before an allowlisted method" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"

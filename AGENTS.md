@@ -52,6 +52,9 @@
 - コードベースの分析・検査・変換などの機能が必要になった場合は、**独立した executable（CLI）として実装する**ことを原則とする。
 - ライブラリ関数として閉じず、`python-hs.cabal` に `executable` を追加し、`cabal run <tool-name>` で実行可能にする。
 - 入出力はテキストまたは JSON とし、CI や他ツールからのパイプ利用を想定する。
+- **よく使うコマンドは必ず CLI 化する。** `/tmp` 以下のadhocのシェルスリプトは恒久的なワークフローにしない。
+  繰り返し実行する操作は、既存 CLI のフラグ/サブ機能として追加し、そこから呼び出すこと。
+  例: CPython テストのバルク実行 → `run-cpython-test --bulk`（`--all` / `--jobs` / `--out` 付き）。
 - 構造チェックと位置引数検出は `vendor/haskell-structure-lint` の `check-structure` / `detect-positional-args` を利用する。
 - 検査ルールはリポジトリ直下の `structure-lint.json` で管理する。
 - 実装例: `check-runner-case-coverage`（テストケース網羅性チェック）。

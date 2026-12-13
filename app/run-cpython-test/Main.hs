@@ -1,15 +1,19 @@
 module Main (main) where
 
 import Control.Monad (unless)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, isNothing)
+import GHC.Conc (getNumCapabilities)
 import PythonHS.CPython.AllCasesPassed (allCasesPassed)
+import PythonHS.CPython.BulkRunConfig (BulkRunConfig (..))
 import PythonHS.CPython.CaseReport (CaseReport (..))
 import PythonHS.CPython.FailureCategorySummaryLines (failureCategorySummaryLines)
 import PythonHS.CPython.FormatCaseId (formatCaseId)
+import PythonHS.CPython.LoadAllCaseIds (loadAllCaseIds)
 import PythonHS.CPython.LoadCaseIds (loadCaseIds)
 import PythonHS.CPython.ReportJson (reportJson)
 import PythonHS.CPython.ReportLines (reportLines)
-import PythonHS.CPython.RunCpythonTest (runCpythonTest)
+import PythonHS.CPython.RunCaseIds (runCaseIds)
+import PythonHS.CPython.RunCpythonTestBulk (runCpythonTestBulk)
 import PythonHS.CPython.RunCpythonTestConfig (RunCpythonTestConfig (..))
 import PythonHS.CPython.RunCpythonTestOptions (RunCpythonTestOptions (..))
 import System.Environment (getArgs)
@@ -23,31 +27,68 @@ main = do
     Left err -> do
       hPutStrLn stderr err
       exitFailure
-    Right options
-      | runCpythonTestOptionsList options -> do
-          let config = runCpythonTestOptionsConfig options
-          caseIdsResult <- loadCaseIds (runCpythonTestConfigRepoRoot config) (runCpythonTestConfigAllowlistPath config)
-          case caseIdsResult of
-            Left err -> do
-              hPutStrLn stderr ("run-cpython-test: " ++ err)
-              exitFailure
-            Right caseIds -> mapM_ (putStrLn . formatCaseId) caseIds
-      | otherwise -> do
-          result <- runCpythonTest (runCpythonTestOptionsConfig options)
-          case result of
-            Left err -> do
-              hPutStrLn stderr ("run-cpython-test: " ++ err)
-              exitFailure
-            Right reports -> do
-              if runCpythonTestOptionsJson options
-                then putStr (reportJson reports)
-                else do
-                  mapM_ putStrLn (reportLines reports)
-                  mapM_ putStrLn (failureCategorySummaryLines reports)
-                  let failedCount = length (filter (isJust . caseReportFailure) reports)
-                  putStrLn ("summary: " ++ show (length reports) ++ " cases, " ++ show failedCount ++ " failed")
-              unless (allCasesPassed reports) exitFailure
+    Right options -> do
+      caseIdsResult <- loadCaseIdSource options
+      case caseIdsResult of
+        Left err -> do
+          hPutStrLn stderr ("run-cpython-test: " ++ err)
+          exitFailure
+        Right caseIds
+          | runCpythonTestOptionsList options -> mapM_ (putStrLn . formatCaseId) caseIds
+          | runCpythonTestOptionsBulk options -> runBulkMode options caseIds
+          | otherwise -> runSingleMode options caseIds
   where
+    loadCaseIdSource options =
+      let config = runCpythonTestOptionsConfig options
+       in if runCpythonTestOptionsAll options
+            then loadAllCaseIds (runCpythonTestConfigRepoRoot config)
+            else
+              loadCaseIds
+                (runCpythonTestConfigRepoRoot config)
+                (runCpythonTestConfigAllowlistPath config)
+
+    runBulkMode options caseIds = do
+      let config = runCpythonTestOptionsConfig options
+      jobs <- maybe getNumCapabilities pure (runCpythonTestOptionsJobs options)
+      let bulkConfig =
+            BulkRunConfig
+              { bulkRunConfigBase = config,
+                bulkRunConfigJobs = jobs,
+                bulkRunConfigPassFilePath = runCpythonTestOptionsPassOutPath options
+              }
+      reports <- runCpythonTestBulk bulkConfig caseIds
+      printBulkSummary jobs reports
+      case runCpythonTestOptionsPassOutPath options of
+        Just passFilePath -> putStrLn ("pass lines appended to " ++ passFilePath)
+        Nothing -> pure ()
+
+    printBulkSummary jobs reports = do
+      let passedCount = length (filter (isNothing . caseReportFailure) reports)
+          failedCount = length reports - passedCount
+      putStrLn
+        ( "bulk summary: "
+            ++ show (length reports)
+            ++ " cases, "
+            ++ show passedCount
+            ++ " passed, "
+            ++ show failedCount
+            ++ " failed, "
+            ++ show jobs
+            ++ " jobs"
+        )
+      mapM_ putStrLn (failureCategorySummaryLines reports)
+
+    runSingleMode options caseIds = do
+      reports <- runCaseIds (runCpythonTestOptionsConfig options) caseIds
+      if runCpythonTestOptionsJson options
+        then putStr (reportJson reports)
+        else do
+          mapM_ putStrLn (reportLines reports)
+          mapM_ putStrLn (failureCategorySummaryLines reports)
+          let failedCount = length (filter (isJust . caseReportFailure) reports)
+          putStrLn ("summary: " ++ show (length reports) ++ " cases, " ++ show failedCount ++ " failed")
+      unless (allCasesPassed reports) exitFailure
+
     parseArgs = go initialOptions
       where
         initialOptions =
@@ -59,7 +100,11 @@ main = do
                     runCpythonTestConfigFileMode = False
                   },
               runCpythonTestOptionsJson = False,
-              runCpythonTestOptionsList = False
+              runCpythonTestOptionsList = False,
+              runCpythonTestOptionsBulk = False,
+              runCpythonTestOptionsAll = False,
+              runCpythonTestOptionsJobs = Nothing,
+              runCpythonTestOptionsPassOutPath = Nothing
             }
 
         go options [] = Right options
@@ -67,6 +112,10 @@ main = do
           go options {runCpythonTestOptionsJson = True} rest
         go options ("--list" : rest) =
           go options {runCpythonTestOptionsList = True} rest
+        go options ("--bulk" : rest) =
+          go options {runCpythonTestOptionsBulk = True} rest
+        go options ("--all" : rest) =
+          go options {runCpythonTestOptionsAll = True} rest
         go options ("--file" : rest) =
           go
             options
@@ -88,4 +137,11 @@ main = do
                   (runCpythonTestOptionsConfig options) {runCpythonTestConfigAllowlistPath = value}
               }
             rest
+        go options ("--jobs" : value : rest) =
+          case reads value of
+            [(jobs, "")]
+              | jobs > 0 -> go options {runCpythonTestOptionsJobs = Just jobs} rest
+            _ -> Left ("invalid --jobs value: " ++ value)
+        go options ("--out" : value : rest) =
+          go options {runCpythonTestOptionsPassOutPath = Just value} rest
         go _ (unknown : _) = Left ("unknown argument: " ++ unknown)

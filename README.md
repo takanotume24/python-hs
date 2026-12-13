@@ -170,6 +170,19 @@ MIT License — 詳細は [LICENSE](LICENSE) を参照してください。
 - [ ] ファイルI/O（`open`, `read`, `write`）
 - [ ] その他標準ライブラリ
 
+## CPython テスト互換状況
+
+CPython 3.12.16 標準テストスイート（`third_party/cpython/Lib/test`、
+16,704 メソッド）に対して、`cpython-tests.allowlist` に **87 メソッド**を
+採用済み・**0 failed**（回帰ゲートとして `cabal run run-cpython-test`
+で常に検証）。詳細は [doc/cpython-test-status.md](doc/cpython-test-status.md)。
+
+全探索は CLI のバルクモードで行います（並列実行、PASS 行のみ収集）:
+
+```bash
+cabal run run-cpython-test -- --all --bulk --out /tmp/cpython_pass.txt
+```
+
 ## 開発環境（Nix Flakes）
 
 Nix が使える環境では、以下で開発シェルに入れます。
@@ -221,6 +234,18 @@ cabal run quality-gate
 - `ormolu --mode check`（コードフォーマットチェック）
 - `hlint src app`（静的解析）
 - `cabal run detect-positional-args -- src`（レコード構文コンプライアンス）
+
+各ステップはウォッチドッグ経由で実行されるため、ハングが自動的に検出・停止されます:
+- ステップの出力はライブでストリーム表示される
+- 一定時間出力がない場合、警告を出力（デフォルト 120 秒）
+- 無出力が続いた場合、プロセスを自動キルしてそのステップを FAIL として扱う（デフォルト 900 秒）
+- テスト内の個々の example にもタイムアウトがあり、1 つのハングしたテストがスイート全体を停止しない（デフォルト 30 秒）
+
+閾値は環境変数で変更できます: `QUALITY_GATE_POLL_SECONDS`（デフォルト 1）、
+`QUALITY_GATE_HEARTBEAT_SECONDS`（デフォルト 0 = 無効）、
+`QUALITY_GATE_STALL_WARN_SECONDS`（デフォルト 120）、
+`QUALITY_GATE_STALL_KILL_SECONDS`（デフォルト 900、0 で自動キル無効）、
+`PYTHON_HS_TEST_TIMEOUT`（example ごとのタイムアウト、デフォルト 30）。
 
 ### 4. 位置引数検出（レコード構文コンプライアンス）
 ```bash

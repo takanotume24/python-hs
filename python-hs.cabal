@@ -35,11 +35,13 @@ library
     , PythonHS.CPython.AllowlistEntry
     , PythonHS.CPython.BuildFileDriverSource
     , PythonHS.CPython.BuildDriverSource
+    , PythonHS.CPython.BulkRunConfig
     , PythonHS.CPython.CaseFailure
     , PythonHS.CPython.CaseFailureCategory
     , PythonHS.CPython.CaseFailureCategoryLabel
     , PythonHS.CPython.CaseId
     , PythonHS.CPython.CaseReport
+    , PythonHS.CPython.ChunkList
     , PythonHS.CPython.ClassifyCaseFailure
     , PythonHS.CPython.CountFailureCategories
     , PythonHS.CPython.ExpandAllowlistEntry
@@ -47,16 +49,22 @@ library
     , PythonHS.CPython.FailureCategoryCount
     , PythonHS.CPython.FailureCategorySummaryLines
     , PythonHS.CPython.FormatCaseId
+    , PythonHS.CPython.ListCpythonTestFiles
+    , PythonHS.CPython.LoadAllCaseIds
     , PythonHS.CPython.LoadCaseIds
     , PythonHS.CPython.ParseAllowlistEntry
     , PythonHS.CPython.ParseCaseId
     , PythonHS.CPython.ReadFileSafely
     , PythonHS.CPython.ReportJson
     , PythonHS.CPython.ReportLines
+    , PythonHS.CPython.RunCaseIds
+    , PythonHS.CPython.RunChunksConcurrently
     , PythonHS.CPython.RunCpythonTest
+    , PythonHS.CPython.RunCpythonTestBulk
     , PythonHS.CPython.RunCpythonTestConfig
     , PythonHS.CPython.RunCpythonTestOptions
     , PythonHS.CPython.StripMainGuard
+    , PythonHS.CPython.WritePassCaseLines
     , PythonHS.Parser.ParseError
     , PythonHS.Parser.ParseResult
     , PythonHS.Parser.ParseUnpackNamesConfig
@@ -149,6 +157,18 @@ library
     , PythonHS.VM.TraceStep
     , PythonHS.VM.TraceRunResult
     , PythonHS.VM.RunInstructionsTrace
+    , PythonHS.WatchProcess.ParseWatchProcessArgs
+    , PythonHS.WatchProcess.RelayStream
+    , PythonHS.WatchProcess.RecordWatchedLine
+    , PythonHS.WatchProcess.RunWatchedProcess
+    , PythonHS.WatchProcess.SpawnedProcess
+    , PythonHS.WatchProcess.SpawnWatchedProcess
+    , PythonHS.WatchProcess.Watchdog
+    , PythonHS.WatchProcess.WatchProcessConfig
+    , PythonHS.WatchProcess.WatchState
+    , PythonHS.QualityGate.GateWatchdogConfigFrom
+    , PythonHS.TestSupport.ExampleTimeoutError
+    , PythonHS.TestSupport.WithExampleTimeout
   other-modules:
       PythonHS.CLI.ProcessSubmission
     , PythonHS.CLI.ProcessSubmissionConfig
@@ -631,6 +651,7 @@ library
     , directory
     , filepath
     , haskeline
+    , process
     , text
     , random
     , time
@@ -652,8 +673,18 @@ executable run-cpython-test
   build-depends:
       base >=4.14 && <5
     , python-hs
+    , rts
   default-language:    GHC2024
-  ghc-options:         -Wall
+  ghc-options:         -Wall -threaded
+
+executable watch-process
+  hs-source-dirs:      app/watch-process
+  main-is:             Main.hs
+  build-depends:
+      base >=4.14 && <5
+    , python-hs
+  default-language:    GHC2024
+  ghc-options:         -Wall -threaded
 
 executable check-runner-case-coverage
   hs-source-dirs:      app/check-runner-case-coverage
@@ -674,15 +705,21 @@ test-suite python-hs-test
       Test.Acceptance.MvpScenarioSpec
     , Paths_python_hs
     , Test.CPython.BuildDriverSourceSpec
+    , Test.CPython.ChunkListSpec
     , Test.CPython.ClassifyCaseFailureSpec
     , Test.CPython.ExtractTestCasesSpec
+    , Test.CPython.LoadAllCaseIdsSpec
     , Test.CPython.LoadCaseIdsSpec
     , Test.CPython.ParseAllowlistEntrySpec
     , Test.CPython.ParseCaseIdSpec
     , Test.CPython.ReportJsonSpec
+    , Test.CPython.RunChunksConcurrentlySpec
+    , Test.CPython.RunCpythonTestBulkSpec
+    , Test.CPython.RunCpythonTestCliSpec
     , Test.CPython.RunCpythonTestFileModeSpec
     , Test.CPython.RunCpythonTestSpec
     , Test.CPython.StripMainGuardSpec
+    , Test.CPython.WritePassCaseLinesSpec
     , Test.CLI.CLIPart1Spec
     , Test.CLI.CLIPart2Spec
     , Test.CLI.CLIPart3Spec
@@ -749,6 +786,8 @@ test-suite python-hs-test
     , Test.Runner.RunnerCaseCoverageHasMissingSpec
     , Test.Runner.RunnerVmParityPart1Spec
     , Test.Runner.RunnerVmParityPart2Spec
+    , Test.Tools.WatchProcessSpec
+    , Test.QualityGate.GateWatchdogConfigSpec
     , Test.VM.RunSourceVmPart1Spec
     , Test.VM.RunSourceVmPart2Spec
     , Test.VM.RunSourceVmPart3Spec
@@ -816,6 +855,8 @@ test-suite python-hs-test
     hspec-discover:hspec-discover
     , python-hs:python-hs
     , python-hs:check-runner-case-coverage
+    , python-hs:run-cpython-test
+    , python-hs:watch-process
   default-language:    GHC2024
   ghc-options:         -Wall
 
@@ -834,5 +875,6 @@ executable quality-gate
   build-depends:
       base >=4.14 && <5
     , process
+    , python-hs
   default-language:    GHC2024
   ghc-options:         -Wall

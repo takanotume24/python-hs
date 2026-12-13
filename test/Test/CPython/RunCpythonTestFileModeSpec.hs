@@ -1,9 +1,9 @@
 module Test.CPython.RunCpythonTestFileModeSpec (spec) where
 
-import PythonHS.CPython.CaseId (CaseId (..))
 import PythonHS.CPython.CaseReport (CaseReport (..))
 import PythonHS.CPython.RunCpythonTest (runCpythonTest)
 import PythonHS.CPython.RunCpythonTestConfig (RunCpythonTestConfig (..))
+import PythonHS.TestSupport.WithExampleTimeout (withExampleTimeout)
 import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -11,7 +11,7 @@ import Test.Hspec (Spec, describe, it, shouldBe)
 
 spec :: Spec
 spec = describe "runCpythonTest file mode" $ do
-  it "reports the same outcome for extraction and whole-file modes" $ do
+  it "reports the same outcome for extraction and whole-file modes" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
@@ -41,7 +41,7 @@ spec = describe "runCpythonTest file mode" $ do
       wholeFile <- runWith True
       wholeFile `shouldBe` extracted
 
-  it "runs whole-file mode with module-level helpers" $ do
+  it "runs whole-file mode with module-level helpers" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
@@ -75,7 +75,7 @@ spec = describe "runCpythonTest file mode" $ do
         Right [CaseReport {caseReportFailure = Nothing}] -> pure ()
         Right other -> fail ("unexpected result: " ++ show other)
 
-  it "prefers the cpython-shim module over the CPython library" $ do
+  it "prefers the cpython-shim module over the CPython library" $ withExampleTimeout $ do
     withSystemTempDirectory "python-hs-cpython-test" $ \repoRoot -> do
       let testFile = repoRoot </> "third_party/cpython/Lib/test/test_sample.py"
           allowlistFile = repoRoot </> "allowlist"
