@@ -54,11 +54,11 @@ evalBinaryOp config =
         SubtractOperator ->
           case evalBinaryOpSet EvalBinaryOpSetConfig {evalBinaryOpSetLeft = left, evalBinaryOpSetRight = right, evalBinaryOpSetOp = SubtractOperator, evalBinaryOpSetPos = pos} of
             Just result -> result
-            Nothing -> evalNumericBinary "-" pos left right (-)
+            Nothing -> evalNumericBinary pos left right SubtractOperator
         MultiplyOperator ->
           case evalSequence of
             Just result -> result
-            Nothing -> evalNumericBinary "*" pos left right (*)
+            Nothing -> evalNumericBinary pos left right MultiplyOperator
         DivideOperator -> evalBinaryOpDivide EvalBinaryOpDivideConfig {evalBinaryOpDivideConfigLeft = left, evalBinaryOpDivideConfigRight = right, evalBinaryOpDivideConfigPos = pos, evalBinaryOpDivideConfigExpectNumber = expectNumber "/"}
         FloorDivideOperator -> evalFloorDivide pos left right
         ModuloOperator -> evalModulo pos left right
@@ -105,30 +105,54 @@ evalBinaryOp config =
             evalBinaryOpSequencePos = evalBinaryOpPos config
           }
 
-    evalNumericBinary context pos' left' right' opFn = do
-      leftNumber <- expectNumber context pos' left'
-      rightNumber <- expectNumber context pos' right'
+    -- \| Numeric @-@ and @*@ that keeps integer operands exact: routing big
+    -- integers through Double would silently lose precision beyond 2^53.
+    evalNumericBinary pos' left' right' numericOp =
       case left' of
-        IntValue {intValue = _} ->
+        IntValue {intValue = leftInt} ->
           case right' of
-            IntValue {intValue = _} -> Right (IntValue {intValue = truncate (opFn leftNumber rightNumber)})
-            _ -> Right (FloatValue {floatValue = opFn leftNumber rightNumber})
-        _ -> Right (FloatValue {floatValue = opFn leftNumber rightNumber})
+            IntValue {intValue = rightInt} ->
+              Right (IntValue {intValue = exactNumericBinary numericOp leftInt rightInt})
+            _ -> floatNumericBinary pos' left' right' numericOp
+        _ -> floatNumericBinary pos' left' right' numericOp
 
-    evalFloorDivide pos' left' right' = do
+    floatNumericBinary pos' left' right' numericOp = do
+      leftNumber <- expectNumber (numericOpContext numericOp) pos' left'
+      rightNumber <- expectNumber (numericOpContext numericOp) pos' right'
+      Right (FloatValue {floatValue = floatNumericBinaryOp numericOp leftNumber rightNumber})
+
+    -- Only SubtractOperator and MultiplyOperator reach these helpers.
+    exactNumericBinary SubtractOperator leftInt rightInt = leftInt - rightInt
+    exactNumericBinary MultiplyOperator leftInt rightInt = leftInt * rightInt
+    exactNumericBinary _ leftInt rightInt = leftInt - rightInt
+
+    floatNumericBinaryOp SubtractOperator leftNumber rightNumber = leftNumber - rightNumber
+    floatNumericBinaryOp MultiplyOperator leftNumber rightNumber = leftNumber * rightNumber
+    floatNumericBinaryOp _ leftNumber rightNumber = leftNumber - rightNumber
+
+    numericOpContext SubtractOperator = "-"
+    numericOpContext MultiplyOperator = "*"
+    numericOpContext _ = ""
+
+    evalFloorDivide pos' left' right' =
+      case left' of
+        IntValue {intValue = leftInt} ->
+          case right' of
+            IntValue {intValue = rightInt} ->
+              if rightInt == 0
+                then Left ("Value error: division by zero at " ++ showPos pos')
+                else Right (IntValue {intValue = leftInt `div` rightInt})
+            _ -> floatFloorDivide pos' left' right'
+        _ -> floatFloorDivide pos' left' right'
+
+    floatFloorDivide pos' left' right' = do
       leftNumber <- expectNumber "//" pos' left'
       rightNumber <- expectNumber "//" pos' right'
       if rightNumber == 0
         then Left ("Value error: division by zero at " ++ showPos pos')
         else
-          let quotient = leftNumber / rightNumber
-              floored = fromIntegral (floor quotient :: Int)
-           in case left' of
-                IntValue {intValue = _} ->
-                  case right' of
-                    IntValue {intValue = _} -> Right (IntValue {intValue = floor quotient})
-                    _ -> Right (FloatValue {floatValue = floored})
-                _ -> Right (FloatValue {floatValue = floored})
+          let floored = fromIntegral (floor (leftNumber / rightNumber) :: Int)
+           in Right (FloatValue {floatValue = floored})
 
     evalModulo pos' left' right' = do
       leftNumber <- expectNumber "%" pos' left'

@@ -13,7 +13,7 @@ evalOrderComparison config =
       left = evalOrderComparisonLeft config
       right = evalOrderComparisonRight config
       cmp = evalOrderComparisonCompareResult config
-      fallback = numericComparison (\leftNumber rightNumber -> cmp (compare leftNumber rightNumber))
+      fallback = numericComparison left right cmp
    in case left of
         InstanceValue {instanceValueClass = leftClass, instanceValueAttrs = leftAttrs} ->
           case right of
@@ -32,10 +32,21 @@ evalOrderComparison config =
             _ -> fallback
         _ -> fallback
   where
-    numericComparison compareNumbers = do
-      leftNumber <- expectNumber (evalOrderComparisonContext config) (evalOrderComparisonPos config) (evalOrderComparisonLeft config)
-      rightNumber <- expectNumber (evalOrderComparisonContext config) (evalOrderComparisonPos config) (evalOrderComparisonRight config)
-      Right (IntValue {intValue = if compareNumbers leftNumber rightNumber then 1 else 0})
+    -- \| Compare two numbers, keeping integer operands exact instead of
+    -- rounding them through Double (which loses precision beyond 2^53).
+    numericComparison left' right' cmp' =
+      case left' of
+        IntValue {intValue = leftInt} ->
+          case right' of
+            IntValue {intValue = rightInt} ->
+              Right (IntValue {intValue = if cmp' (compare leftInt rightInt) then 1 else 0})
+            _ -> numericComparisonAsDouble left' right' cmp'
+        _ -> numericComparisonAsDouble left' right' cmp'
+
+    numericComparisonAsDouble left' right' cmp' = do
+      leftNumber <- expectNumber (evalOrderComparisonContext config) (evalOrderComparisonPos config) left'
+      rightNumber <- expectNumber (evalOrderComparisonContext config) (evalOrderComparisonPos config) right'
+      Right (IntValue {intValue = if cmp' (compare leftNumber rightNumber) then 1 else 0})
 
     filterDataclassAttrs [] = []
     filterDataclassAttrs (pair : rest) =

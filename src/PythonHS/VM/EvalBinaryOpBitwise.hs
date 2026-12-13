@@ -1,7 +1,9 @@
 module PythonHS.VM.EvalBinaryOpBitwise (evalBinaryOpBitwise) where
 
-import Data.Bits (shiftL, shiftR, xor, (.&.), (.|.))
+import Data.Bits (xor, (.&.), (.|.))
 import PythonHS.AST.BinaryOperator (BinaryOperator (BitwiseAndOperator, BitwiseOrOperator, BitwiseXorOperator, LeftShiftOperator, RightShiftOperator))
+import PythonHS.Evaluator.ShiftBigIntLeft (shiftBigIntLeft)
+import PythonHS.Evaluator.ShiftBigIntRight (shiftBigIntRight)
 import PythonHS.Evaluator.ShowPos (showPos)
 import PythonHS.Evaluator.Value (Value (..))
 import PythonHS.VM.EvalBinaryOpBitwiseConfig (EvalBinaryOpBitwiseConfig (..))
@@ -23,13 +25,9 @@ evalBinaryOpBitwise config = evalForLeft (evalBinaryOpBitwiseConfigLeft config)
     evalBitwise BitwiseOrOperator leftInt rightInt _ _ = Right (IntValue {intValue = leftInt .|. rightInt})
     evalBitwise BitwiseXorOperator leftInt rightInt _ _ = Right (IntValue {intValue = leftInt `xor` rightInt})
     evalBitwise LeftShiftOperator leftInt rightInt pos' _ =
-      if rightInt < 0
-        then Left ("Value error: negative shift count at " ++ showPos pos')
-        else Right (IntValue {intValue = leftInt `shiftL` fromIntegral rightInt})
+      fmap IntValue (shiftBigIntLeft pos' leftInt rightInt)
     evalBitwise RightShiftOperator leftInt rightInt pos' _ =
-      if rightInt < 0
-        then Left ("Value error: negative shift count at " ++ showPos pos')
-        else Right (IntValue {intValue = leftInt `shiftR` fromIntegral rightInt})
+      fmap IntValue (shiftBigIntRight pos' leftInt rightInt)
     evalBitwise _ _ _ pos' opName' = Left ("Type error: " ++ opName' ++ " expects int at " ++ showPos pos')
 
     operatorName BitwiseAndOperator = "&"

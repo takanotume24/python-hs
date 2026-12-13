@@ -3,6 +3,8 @@ module PythonHS.Evaluator.EvalExprBinary (evalExprBinary) where
 import PythonHS.AST.BinaryOperator (BinaryOperator (..))
 import PythonHS.Evaluator.EvalExprBinaryBitwise (evalExprBinaryBitwise)
 import PythonHS.Evaluator.EvalExprBinaryBitwiseConfig (EvalExprBinaryBitwiseConfig (..))
+import PythonHS.Evaluator.EvalExprBinaryComparison (evalExprBinaryComparison)
+import PythonHS.Evaluator.EvalExprBinaryComparisonConfig (EvalExprBinaryComparisonConfig (..))
 import PythonHS.Evaluator.EvalExprBinaryIdentity (evalExprBinaryIdentity)
 import PythonHS.Evaluator.EvalExprBinaryIdentityConfig (EvalExprBinaryIdentityConfig (..))
 import PythonHS.Evaluator.EvalExprBinaryInput (EvalExprBinaryInput (..))
@@ -36,18 +38,18 @@ evalExprBinary input = case op of
           StringValue {stringValue = rightString} -> Right (EvalExprResult {evalExprResultValue = StringValue {stringValue = leftString ++ rightString}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
           _ -> Left $ "Type error: + expects int+int or string+string at " ++ showPos pos
       _ -> Left $ "Type error: + expects int+int or string+string at " ++ showPos pos
-  SubtractOperator -> evalNumericBinary env fenv leftExpr rightExpr pos (\leftNumber rightNumber -> leftNumber - rightNumber)
-  MultiplyOperator -> evalNumericBinary env fenv leftExpr rightExpr pos (\leftNumber rightNumber -> leftNumber * rightNumber)
+  SubtractOperator -> evalNumericBinary env fenv leftExpr rightExpr pos SubtractOperator
+  MultiplyOperator -> evalNumericBinary env fenv leftExpr rightExpr pos MultiplyOperator
   DivideOperator -> evalDivide env fenv leftExpr rightExpr pos
   FloorDivideOperator -> evalFloorDivide env fenv leftExpr rightExpr pos
   ModuloOperator -> evalModulo env fenv leftExpr rightExpr pos
   PowerOperator -> evalExprBinaryPower EvalExprBinaryPowerConfig {evalExprBinaryPowerConfigEvalExprFn = evalExprFn, evalExprBinaryPowerConfigEnv = env, evalExprBinaryPowerConfigFuncEnv = fenv, evalExprBinaryPowerConfigLeftExpr = leftExpr, evalExprBinaryPowerConfigRightExpr = rightExpr, evalExprBinaryPowerConfigPos = pos, evalExprBinaryPowerConfigExpectNumber = expectNumber "**"}
-  EqOperator -> evalEqComparison env fenv leftExpr rightExpr pos
-  NotEqOperator -> evalNotEqComparison env fenv leftExpr rightExpr pos
-  LtOperator -> evalNumericComparison env fenv leftExpr rightExpr pos "<" (<)
-  GtOperator -> evalNumericComparison env fenv leftExpr rightExpr pos ">" (>)
-  LteOperator -> evalNumericComparison env fenv leftExpr rightExpr pos "<=" (<=)
-  GteOperator -> evalNumericComparison env fenv leftExpr rightExpr pos ">=" (>=)
+  EqOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = EqOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
+  NotEqOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = NotEqOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
+  LtOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = LtOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
+  GtOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = GtOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
+  LteOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = LteOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
+  GteOperator -> evalExprBinaryComparison EvalExprBinaryComparisonConfig {evalExprBinaryComparisonConfigEvalExprFn = evalExprFn, evalExprBinaryComparisonConfigEnv = env, evalExprBinaryComparisonConfigFuncEnv = fenv, evalExprBinaryComparisonConfigLeftExpr = leftExpr, evalExprBinaryComparisonConfigRightExpr = rightExpr, evalExprBinaryComparisonConfigOp = GteOperator, evalExprBinaryComparisonConfigPos = pos, evalExprBinaryComparisonConfigExpectNumber = expectNumber}
   AndOperator -> do
     EvalExprResult {evalExprResultValue = leftVal} <- evalExprFn env fenv leftExpr
     EvalExprResult {evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn env fenv leftExpr
@@ -86,19 +88,37 @@ evalExprBinary input = case op of
     rightExpr = evalExprBinaryRightExpr input
     pos = evalExprBinaryPos input
 
-    evalNumericBinary currentEnv currentFenv le re pos' opFn = do
+    -- \| Numeric @-@ and @*@ that keeps integer operands exact: routing big
+    -- integers through Double would silently lose precision beyond 2^53.
+    evalNumericBinary currentEnv currentFenv le re pos' numericOp = do
       EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
       EvalExprResult {evalExprResultValue = rightVal, evalExprResultOutputs = rightOuts, evalExprResultEnv = envAfterRight} <- evalExprFn envAfterLeft currentFenv re
-      leftNumber <- expectNumber context pos' leftVal
-      rightNumber <- expectNumber context pos' rightVal
       case leftVal of
-        IntValue {} ->
+        IntValue {intValue = leftInt} ->
           case rightVal of
-            IntValue {} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = truncate (opFn leftNumber rightNumber)}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-            _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = opFn leftNumber rightNumber}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-        _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = opFn leftNumber rightNumber}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-      where
-        context = case op of SubtractOperator -> "-"; MultiplyOperator -> "*"; _ -> ""
+            IntValue {intValue = rightInt} ->
+              Right (EvalExprResult {evalExprResultValue = IntValue {intValue = exactNumericBinary numericOp leftInt rightInt}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
+            _ -> do
+              leftNumber <- expectNumber (numericOpContext numericOp) pos' leftVal
+              rightNumber <- expectNumber (numericOpContext numericOp) pos' rightVal
+              Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = floatNumericBinaryOp numericOp leftNumber rightNumber}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
+        _ -> do
+          leftNumber <- expectNumber (numericOpContext numericOp) pos' leftVal
+          rightNumber <- expectNumber (numericOpContext numericOp) pos' rightVal
+          Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = floatNumericBinaryOp numericOp leftNumber rightNumber}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
+
+    -- Only SubtractOperator and MultiplyOperator reach these helpers.
+    exactNumericBinary SubtractOperator leftInt rightInt = leftInt - rightInt
+    exactNumericBinary MultiplyOperator leftInt rightInt = leftInt * rightInt
+    exactNumericBinary _ leftInt rightInt = leftInt - rightInt
+
+    floatNumericBinaryOp SubtractOperator leftNumber rightNumber = leftNumber - rightNumber
+    floatNumericBinaryOp MultiplyOperator leftNumber rightNumber = leftNumber * rightNumber
+    floatNumericBinaryOp _ leftNumber rightNumber = leftNumber - rightNumber
+
+    numericOpContext SubtractOperator = "-"
+    numericOpContext MultiplyOperator = "*"
+    numericOpContext _ = ""
 
     evalDivide currentEnv currentFenv le re pos' = do
       EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
@@ -112,19 +132,24 @@ evalExprBinary input = case op of
     evalFloorDivide currentEnv currentFenv le re pos' = do
       EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
       EvalExprResult {evalExprResultValue = rightVal, evalExprResultOutputs = rightOuts, evalExprResultEnv = envAfterRight} <- evalExprFn envAfterLeft currentFenv re
+      case leftVal of
+        IntValue {intValue = leftInt} ->
+          case rightVal of
+            IntValue {intValue = rightInt} ->
+              if rightInt == 0
+                then Left $ "Value error: division by zero at " ++ showPos pos'
+                else Right (EvalExprResult {evalExprResultValue = IntValue {intValue = leftInt `div` rightInt}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
+            _ -> floatFloorDivide pos' leftVal rightVal leftOuts rightOuts envAfterRight
+        _ -> floatFloorDivide pos' leftVal rightVal leftOuts rightOuts envAfterRight
+
+    floatFloorDivide pos' leftVal rightVal leftOuts rightOuts envAfterRight = do
       leftNumber <- expectNumber "//" pos' leftVal
       rightNumber <- expectNumber "//" pos' rightVal
       if rightNumber == 0
         then Left $ "Value error: division by zero at " ++ showPos pos'
         else
-          let quotient = leftNumber / rightNumber
-              floored = fromIntegral (floor quotient :: Int)
-           in case leftVal of
-                IntValue {} ->
-                  case rightVal of
-                    IntValue {} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = floor quotient}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                    _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = floored}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = floored}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
+          let floored = fromIntegral (floor (leftNumber / rightNumber) :: Int)
+           in Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = floored}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
 
     evalModulo currentEnv currentFenv le re pos' = do
       EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
@@ -143,43 +168,6 @@ evalExprBinary input = case op of
                     IntValue {intValue = rightInt} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = leftInt `mod` rightInt}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
                     _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = remainder}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
                 _ -> Right (EvalExprResult {evalExprResultValue = FloatValue {floatValue = remainder}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-
-    evalEqComparison currentEnv currentFenv le re _pos' = do
-      EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
-      EvalExprResult {evalExprResultValue = rightVal, evalExprResultOutputs = rightOuts, evalExprResultEnv = envAfterRight} <- evalExprFn envAfterLeft currentFenv re
-      let fallback = Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if leftVal == rightVal then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-       in case leftVal of
-            IntValue {intValue = leftInt} ->
-              case rightVal of
-                FloatValue {floatValue = rightFloat} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if (fromIntegral leftInt :: Double) == rightFloat then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                _ -> fallback
-            FloatValue {floatValue = leftFloat} ->
-              case rightVal of
-                IntValue {intValue = rightInt} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if leftFloat == (fromIntegral rightInt :: Double) then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                _ -> fallback
-            _ -> fallback
-
-    evalNotEqComparison currentEnv currentFenv le re _pos' = do
-      EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
-      EvalExprResult {evalExprResultValue = rightVal, evalExprResultOutputs = rightOuts, evalExprResultEnv = envAfterRight} <- evalExprFn envAfterLeft currentFenv re
-      let fallback = Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if leftVal /= rightVal then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-       in case leftVal of
-            IntValue {intValue = leftInt} ->
-              case rightVal of
-                FloatValue {floatValue = rightFloat} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if (fromIntegral leftInt :: Double) /= rightFloat then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                _ -> fallback
-            FloatValue {floatValue = leftFloat} ->
-              case rightVal of
-                IntValue {intValue = rightInt} -> Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if leftFloat /= (fromIntegral rightInt :: Double) then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
-                _ -> fallback
-            _ -> fallback
-
-    evalNumericComparison currentEnv currentFenv le re pos' context cmp = do
-      EvalExprResult {evalExprResultValue = leftVal, evalExprResultOutputs = leftOuts, evalExprResultEnv = envAfterLeft} <- evalExprFn currentEnv currentFenv le
-      EvalExprResult {evalExprResultValue = rightVal, evalExprResultOutputs = rightOuts, evalExprResultEnv = envAfterRight} <- evalExprFn envAfterLeft currentFenv re
-      leftNumber <- expectNumber context pos' leftVal
-      rightNumber <- expectNumber context pos' rightVal
-      Right (EvalExprResult {evalExprResultValue = IntValue {intValue = if cmp leftNumber rightNumber then 1 else 0}, evalExprResultOutputs = leftOuts ++ rightOuts, evalExprResultEnv = envAfterRight})
 
     expectNumber _ _ IntValue {intValue = n} = Right (fromIntegral n)
     expectNumber _ _ FloatValue {floatValue = n} = Right n
