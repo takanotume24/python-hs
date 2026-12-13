@@ -37,6 +37,20 @@ spec = describe "run-cpython-test bulk CLI" $ do
       out `shouldContain` "bulk summary: 2 cases, 1 passed, 1 failed"
       contents <- readFile passPath
       contents `shouldBe` okLine ++ "\n"
+
+  it "writes failure lines to the failures file with --failures-out" $ withExampleTimeout $ do
+    withSampleRepo $ \root -> do
+      let passPath = root </> "pass.txt"
+          failuresPath = root </> "failures.txt"
+      exe <- runCpythonTestExecutablePath
+      (code, out, _err) <-
+        readCreateProcessWithExitCode
+          (proc exe ["--repo-root", root, "--all", "--bulk", "--jobs", "2", "--out", passPath, "--failures-out", failuresPath])
+          ""
+      code `shouldBe` ExitSuccess
+      out `shouldContain` "bulk summary: 2 cases, 1 passed, 1 failed"
+      failureLines <- fmap lines (readFile failuresPath)
+      map (takeWhile (/= '\t')) failureLines `shouldBe` [badLine]
   where
     okLine = "third_party/cpython/Lib/test/test_sample.py::T::test_ok"
     badLine = "third_party/cpython/Lib/test/test_sample.py::T::test_bad"

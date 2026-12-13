@@ -40,7 +40,7 @@ spec = describe "parseProgram del with multiple targets" $ do
   it "still parses del with a single target" $
     parseProgramOrFail "del x\n"
       `shouldBe` Right
-        [ DeleteStmt {deleteStmtTarget = "x", deleteStmtPos = Position 1 1} ]
+        [DeleteStmt {deleteStmtTarget = "x", deleteStmtPos = Position 1 1}]
 
   it "still parses del subscript" $
     parseProgramOrFail "del d['k']\n" `shouldSatisfy` isRight

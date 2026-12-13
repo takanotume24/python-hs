@@ -10,5 +10,6 @@ data RunCpythonTestOptions = RunCpythonTestOptions
     runCpythonTestOptionsBulk :: Bool,
     runCpythonTestOptionsAll :: Bool,
     runCpythonTestOptionsJobs :: Maybe Int,
-    runCpythonTestOptionsPassOutPath :: Maybe FilePath
+    runCpythonTestOptionsPassOutPath :: Maybe FilePath,
+    runCpythonTestOptionsFailuresOutPath :: Maybe FilePath
   }

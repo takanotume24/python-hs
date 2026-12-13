@@ -1,7 +1,7 @@
 module PythonHS.Parser.ContainsTopLevelCommaBeforeAssign (containsTopLevelCommaBeforeAssign) where
 
 import PythonHS.Lexer.Token (Token (..))
-import PythonHS.Lexer.TokenType (TokenType (AssignToken, CommaToken, LBracketToken, LBraceToken, LParenToken, NewlineToken, RBracketToken, RBraceToken, RParenToken))
+import PythonHS.Lexer.TokenType (TokenType (AssignToken, CommaToken, LBraceToken, LBracketToken, LParenToken, NewlineToken, RBraceToken, RBracketToken, RParenToken))
 
 -- | True when a top-level comma appears before the next top-level @=@ or
 -- newline. Used to decide whether an identifier-led statement is an unpack

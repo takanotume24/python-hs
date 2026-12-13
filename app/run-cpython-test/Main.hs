@@ -54,12 +54,16 @@ main = do
             BulkRunConfig
               { bulkRunConfigBase = config,
                 bulkRunConfigJobs = jobs,
-                bulkRunConfigPassFilePath = runCpythonTestOptionsPassOutPath options
+                bulkRunConfigPassFilePath = runCpythonTestOptionsPassOutPath options,
+                bulkRunConfigFailuresOutPath = runCpythonTestOptionsFailuresOutPath options
               }
       reports <- runCpythonTestBulk bulkConfig caseIds
       printBulkSummary jobs reports
       case runCpythonTestOptionsPassOutPath options of
         Just passFilePath -> putStrLn ("pass lines appended to " ++ passFilePath)
+        Nothing -> pure ()
+      case runCpythonTestOptionsFailuresOutPath options of
+        Just failuresFilePath -> putStrLn ("failure lines appended to " ++ failuresFilePath)
         Nothing -> pure ()
 
     printBulkSummary jobs reports = do
@@ -104,7 +108,8 @@ main = do
               runCpythonTestOptionsBulk = False,
               runCpythonTestOptionsAll = False,
               runCpythonTestOptionsJobs = Nothing,
-              runCpythonTestOptionsPassOutPath = Nothing
+              runCpythonTestOptionsPassOutPath = Nothing,
+              runCpythonTestOptionsFailuresOutPath = Nothing
             }
 
         go options [] = Right options
@@ -144,4 +149,6 @@ main = do
             _ -> Left ("invalid --jobs value: " ++ value)
         go options ("--out" : value : rest) =
           go options {runCpythonTestOptionsPassOutPath = Just value} rest
+        go options ("--failures-out" : value : rest) =
+          go options {runCpythonTestOptionsFailuresOutPath = Just value} rest
         go _ (unknown : _) = Left ("unknown argument: " ++ unknown)

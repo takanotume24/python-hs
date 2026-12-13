@@ -28,13 +28,14 @@ spec = describe "parseProgram dotted unpack assign" $ do
         ( Program
             [ AssignUnpackStmt
                 { assignUnpackStmtNames = ["a.b", "c"],
-                  assignUnpackStmtValue = TupleExpr
-                    { tupleExprItems =
-                        [ IntegerExpr {integerExprValue = 1, integerExprPos = Position 1 10},
-                          IntegerExpr {integerExprValue = 2, integerExprPos = Position 1 13}
-                        ],
-                      tupleExprPos = Position 1 10
-                    },
+                  assignUnpackStmtValue =
+                    TupleExpr
+                      { tupleExprItems =
+                          [ IntegerExpr {integerExprValue = 1, integerExprPos = Position 1 10},
+                            IntegerExpr {integerExprValue = 2, integerExprPos = Position 1 13}
+                          ],
+                        tupleExprPos = Position 1 10
+                      },
                   assignUnpackStmtPos = Position 1 1
                 }
             ]

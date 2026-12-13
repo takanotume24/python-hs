@@ -10,14 +10,14 @@ import PythonHS.TestSupport.WithExampleTimeout (withExampleTimeout)
 import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
-import Test.Hspec (Spec, describe, it, shouldBe)
+import Test.Hspec (Spec, describe, it, shouldBe, shouldContain)
 
 spec :: Spec
 spec = describe "runCpythonTestBulk" $ do
   it "runs every case and appends pass lines to the pass file" $ withExampleTimeout $ do
     withSampleRepo $ \root -> do
       let passPath = root </> "pass.txt"
-      reports <- runCpythonTestBulk (bulkConfigFor root (Just passPath)) [okCase, badCase]
+      reports <- runCpythonTestBulk (bulkConfigFor root (Just passPath) Nothing) [okCase, badCase]
       map caseReportId reports `shouldBe` [okCase, badCase]
       map isJust (map caseReportFailure reports) `shouldBe` [False, True]
       contents <- readFile passPath
@@ -25,8 +25,16 @@ spec = describe "runCpythonTestBulk" $ do
 
   it "collects results without writing a pass file when no path is given" $ withExampleTimeout $ do
     withSampleRepo $ \root -> do
-      reports <- runCpythonTestBulk (bulkConfigFor root Nothing) [okCase, badCase]
+      reports <- runCpythonTestBulk (bulkConfigFor root Nothing Nothing) [okCase, badCase]
       length reports `shouldBe` 2
+
+  it "writes failure lines to the failures file when a path is given" $ withExampleTimeout $ do
+    withSampleRepo $ \root -> do
+      let failuresPath = root </> "failures.txt"
+      reports <- runCpythonTestBulk (bulkConfigFor root Nothing (Just failuresPath)) [okCase, badCase]
+      length reports `shouldBe` 2
+      contents <- readFile failuresPath
+      contents `shouldContain` "test_bad"
   where
     okCase =
       CaseId
@@ -42,7 +50,7 @@ spec = describe "runCpythonTestBulk" $ do
           caseIdMethodName = "test_bad"
         }
 
-    bulkConfigFor root passFilePath =
+    bulkConfigFor root passFilePath failuresFilePath =
       BulkRunConfig
         { bulkRunConfigBase =
             RunCpythonTestConfig
@@ -51,7 +59,8 @@ spec = describe "runCpythonTestBulk" $ do
                 runCpythonTestConfigFileMode = False
               },
           bulkRunConfigJobs = 2,
-          bulkRunConfigPassFilePath = passFilePath
+          bulkRunConfigPassFilePath = passFilePath,
+          bulkRunConfigFailuresOutPath = failuresFilePath
         }
 
     withSampleRepo action =

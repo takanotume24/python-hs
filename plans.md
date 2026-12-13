@@ -2332,3 +2332,11 @@
 - [x] P152-11: `cabal.project` に並列ビルド設定（`parallel: True` / `jobs: $ncpus`）を追加
 - [x] P152-12: 全テスト PASS（1898 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
 - [ ] P152-13: バルク実行を再実行し、parse エラー内訳を新カテゴリで分析して次の修正 Wave を決める
+
+## 現在のスコープ（P153: 決定論フィルタ CLI 化 + bulk 失敗診断機能）
+- [x] P153-1: バルク実行 3 目（`/tmp/opencode/bulk_wave3.txt`、93 PASS 行）を分析 — parse=14,779（Wave 1 比 -411）、import=1,461、runtime=200、assertion=25。allowlist 92 件と一致し新規 PASS なし
+- [x] P153-2: 決定論フィルタを CLI として実装（TDD）— 純粋ライブラリ `FilterDeterministicPasses.filterDeterministicPasses`（kept/excluded 分割・dedup）+ `PythonMethodBody`（クラス/メソッド本体抽出）+ `HasSuspiciousSourceText`（境界文字考慮のトークン/呼出検出）+ executable `filter-deterministic-passes`（stdin/ファイル入力、`--repo-root` フラグ）
+- [x] P153-3: Haskell CLI と Python 参照スクリプト（`/tmp/opencode/filter_deterministic.py`）の出力が完全一致（kept=92, excluded=1）を確認。除外 1 件は `test_all_keywords_fail_to_be_used_as_names`（キーワードモジュール参照）
+- [x] P153-4: `run-cpython-test --bulk` に `--failures-out <path>` を追加（TDD）— 失敗ケースを `caseId<TAB>category<TAB>message` 形式で追記書き込み、メッセージ内の改行/タブはスペースにサニタイズ（`WriteFailureCaseLines`、bulk spec/CLI spec 更新）
+- [x] P153-5: 全テスト PASS（1919 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
+- [ ] P153-6: バルク実行を `--failures-out` 付きで再実行し、flaky 候補（`test_try_finally_no_exception`）の失敗メッセージと parse/import エラー内訳を分析して次の修正 Wave を決める

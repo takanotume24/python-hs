@@ -3,10 +3,9 @@ module Test.Parser.ParseProgramSubscriptAttrAssignSpec (spec) where
 import Data.Either (isRight)
 import PythonHS.AST.Program (Program (..))
 import PythonHS.AST.Stmt (Stmt (..))
-import PythonHS.Lexer.Position (Position (Position))
 import PythonHS.Lexer.ScanTokens (scanTokens)
 import PythonHS.Parser.ParseProgram (parseProgram)
-import Test.Hspec (Spec, describe, it, shouldBe, shouldSatisfy)
+import Test.Hspec (Spec, describe, it, shouldSatisfy)
 
 spec :: Spec
 spec = describe "parseProgram subscript attribute assignment" $ do

@@ -6,5 +6,6 @@ import PythonHS.CPython.RunCpythonTestConfig (RunCpythonTestConfig)
 data BulkRunConfig = BulkRunConfig
   { bulkRunConfigBase :: RunCpythonTestConfig,
     bulkRunConfigJobs :: Int,
-    bulkRunConfigPassFilePath :: Maybe FilePath
+    bulkRunConfigPassFilePath :: Maybe FilePath,
+    bulkRunConfigFailuresOutPath :: Maybe FilePath
   }
