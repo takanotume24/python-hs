@@ -3,4 +3,8 @@ packages: .
 
 with-compiler: ghc-9.10.3
 
+-- モジュールの並列コンパイルを有効化（8 コアマシンで -j1 直列ビルドを回避）
+parallel: True
+jobs: $ncpus
+
 constraints: haskeline -terminfo
