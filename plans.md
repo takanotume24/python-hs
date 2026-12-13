@@ -2302,3 +2302,9 @@
 - [x] P149-6: example ごとのタイムアウト（`PYTHON_HS_TEST_TIMEOUT`、デフォルト 30 秒）をリスクの高い spec に適用した状態を維持
 - [x] P149-7: README に品質ゲートの監視・自動停止の挙動と環境変数を追記
 - [x] P149-8: 全テスト PASS（1854 + 31 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
+
+## 現在のスコープ（P150: allowlist 採用 Wave（bulk スナップショット由来））
+- [x] P150-1: バルク実行スナップショット（93 PASS 行）を決定論フィルタに通し、92 件を決定論 PASS として確定
+- [x] P150-2: allowlist（87 件）との差分から新規採用候補 7 件を特定（test_long.py の任意精度整数系 6 件 + test_keywordonlyarg.py::test_mangling）
+- [x] P150-3: bulk スナップショット時点では PASS いなかった 2 件（test_try_finally_no_exception / test_all_keywords_fail_to_be_used_as_names）が、現在のコードでは PASS することを allowlist 全体実行で確認（リグレッションなし）
+- [x] P150-4: allowlist を 94 件に更新し、`cabal run run-cpython-test` で 94 cases, 0 failed を確認

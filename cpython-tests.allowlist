@@ -99,3 +99,10 @@ third_party/cpython/Lib/test/test_raise.py::TestCause::test_erroneous_cause
 third_party/cpython/Lib/test/test_generator_stop.py::TestPEP479::test_stopiteration_wrapping
 third_party/cpython/Lib/test/test_pow.py::PowTest::test_other
 third_party/cpython/Lib/test/test_raise.py::TestRaise::test_finally_reraise
+third_party/cpython/Lib/test/test_keywordonlyarg.py::KeywordOnlyArgTestCase::test_mangling
+third_party/cpython/Lib/test/test_long.py::LongTest::test_divmod_uses_cached_small_ints
+third_party/cpython/Lib/test/test_long.py::LongTest::test_huge_lshift_of_zero
+third_party/cpython/Lib/test/test_long.py::LongTest::test_huge_rshift
+third_party/cpython/Lib/test/test_long.py::LongTest::test_pow_uses_cached_small_ints
+third_party/cpython/Lib/test/test_long.py::LongTest::test_small_ints_in_huge_calculation
+third_party/cpython/Lib/test/test_long.py::LongTest::test_small_rshift
