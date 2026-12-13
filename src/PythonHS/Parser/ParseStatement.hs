@@ -39,6 +39,8 @@ import PythonHS.Lexer.TokenType
         YieldToken
       ),
   )
+import PythonHS.Parser.CollectDottedAssignTarget (collectDottedAssignTarget)
+import PythonHS.Parser.ContainsTopLevelCommaBeforeAssign (containsTopLevelCommaBeforeAssign)
 import PythonHS.Parser.ParseAnnAssignStmt (parseAnnAssignStmt)
 import PythonHS.Parser.ParseAnnAssignStmtConfig (ParseAnnAssignStmtConfig (..))
 import PythonHS.Parser.ParseAssertStmt (parseAssertStmt)
@@ -74,7 +76,6 @@ import PythonHS.Parser.ParseWithStmt (parseWithStmt)
 import PythonHS.Parser.ParseWithStmtConfig (ParseWithStmtConfig (..))
 import PythonHS.Parser.ParseYieldStmt (parseYieldStmt)
 import PythonHS.Parser.ParseYieldStmtConfig (ParseYieldStmtConfig (..))
-import PythonHS.Parser.TokenAsIdentifier (tokenAsIdentifier)
 
 parseStatement :: [Token] -> Either ParseError (ParseResult Stmt)
 parseStatement tokenStream =
@@ -117,6 +118,9 @@ parseStatement tokenStream =
         Token {tokenType = FromToken} : _ -> parseImportStmt tokenStream
         Token {tokenType = IdentifierToken, lexeme = firstName, position = pos} : Token {tokenType = CommaToken} : rest ->
           parseUnpackAssign (ParseUnpackAssignConfig {parseUnpackAssignFirstName = firstName, parseUnpackAssignPos = pos, parseUnpackAssignTokenStream = rest})
+        Token {tokenType = IdentifierToken, lexeme = firstName, position = pos} : rest@(Token {tokenType = DotToken} : _)
+          | containsTopLevelCommaBeforeAssign rest ->
+              parseUnpackAssign (ParseUnpackAssignConfig {parseUnpackAssignFirstName = firstName, parseUnpackAssignPos = pos, parseUnpackAssignTokenStream = rest})
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = ColonToken} : rest ->
           parseAnnAssignStmt (ParseAnnAssignStmtConfig {parseAnnAssignStmtExpr = parseExpr, parseAnnAssignStmtName = name, parseAnnAssignStmtPos = pos, parseAnnAssignStmtTokenStream = rest})
         Token {tokenType = IdentifierToken, lexeme = name, position = pos} : Token {tokenType = AssignToken} : rest@(Token {tokenType = IdentifierToken} : Token {tokenType = AssignToken} : _) ->
@@ -126,8 +130,16 @@ parseStatement tokenStream =
           let valueExpr = parseResultValue valueResult
           (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
           Right (ParseResult {parseResultValue = AssignStmt {assignStmtName = name, assignStmtValue = tupleValueExpr, assignStmtPos = pos}, parseResultRemaining = remaining})
+        Token {tokenType = IdentifierToken, lexeme = "async", position = _} : Token {tokenType = nextType} : _
+          | nextType `elem` [DefToken, ForToken, WithToken] ->
+              parseStatement (drop 1 tokenStream)
         Token {tokenType = IfToken} : _ -> parseCompoundStmt compoundStmtConfig
         Token {tokenType = TryToken} : _ -> parseCompoundStmt compoundStmtConfig
+        -- @match@ is a soft keyword: when followed by @=@, @,@, or @.@ it is
+        -- an ordinary identifier, e.g. @match, rest = ...@ or @match = 5@.
+        Token {tokenType = MatchToken, lexeme = matchLexeme, position = matchPos} : nextToken : rest
+          | tokenType nextToken `elem` [AssignToken, CommaToken, DotToken] ->
+              parseStatement (Token {tokenType = IdentifierToken, lexeme = matchLexeme, position = matchPos} : nextToken : rest)
         Token {tokenType = MatchToken, position = pos} : rest ->
           parseMatchStmt (ParseMatchStmtConfig {parseMatchStmtExpr = parseExpr, parseMatchStmtSuite = parseSuiteWithStatements, parseMatchStmtPos = pos, parseMatchStmtTokenStream = rest})
         Token {tokenType = WhileToken} : _ -> parseCompoundStmt compoundStmtConfig
@@ -175,19 +187,6 @@ parseStatement tokenStream =
             Nothing -> Left (ExpectedExpression {parseErrorPosition = pos})
         [] -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
   where
-    collectDottedAssignTarget inputTokens =
-      case inputTokens of
-        Token {tokenType = IdentifierToken, lexeme = firstName} : rest -> goDotted firstName rest
-        _ -> Nothing
-      where
-        -- A keyword after the dot is the attribute name, e.g. @self.case = ...@.
-        goDotted targetName (Token {tokenType = DotToken} : nameToken : rest)
-          | Just attrIdent <- tokenAsIdentifier nameToken,
-            Token {lexeme = attr} <- attrIdent =
-              goDotted (targetName ++ "." ++ attr) rest
-        goDotted targetName (Token {tokenType = AssignToken} : valueTokens) = Just (targetName, valueTokens)
-        goDotted _ _ = Nothing
-
     collectBracketUnpackTarget inputTokens =
       case inputTokens of
         Token {tokenType = LBracketToken} : rest -> goBracket rest []

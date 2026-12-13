@@ -21,6 +21,10 @@ data Instruction
       }
   | StoreName {storeNameName :: String}
   | DeleteName {deleteNameTarget :: String}
+  | StoreAttrOnSubscript
+      { storeAttrOnSubscriptAttr :: String,
+        storeAttrOnSubscriptRootName :: String
+      }
   | BuildList {buildListCount :: Int}
   | BuildTuple {buildTupleCount :: Int}
   | BuildDict {buildDictCount :: Int}

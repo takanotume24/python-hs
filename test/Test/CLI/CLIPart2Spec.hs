@@ -153,35 +153,6 @@ spec = describe "runFile / replEvalLines - part 2" $ do
         res <- runFile mainPath
         res `shouldBe` Right ["41"]
   where
-    runInteractivePythonHs input = do
-      exePath <- pythonHsExecutablePath
-      readCreateProcessWithExitCode (proc exePath []) input
-
-    runInteractivePythonHsWithArgs args input = do
-      exePath <- pythonHsExecutablePath
-      readCreateProcessWithExitCode (proc exePath args) input
-
-    pythonHsExecutablePath = do
-      binDir <- Paths_python_hs.getBinDir
-      testExe <- getExecutablePath
-      let baseDir = takeDirectory testExe
-      let candidateDirs = take 12 (iterate takeDirectory baseDir)
-      let candidatePaths =
-            [binDir </> "python-hs"]
-              ++ map (</> "x/python-hs/build/python-hs/python-hs") candidateDirs
-              ++ map (</> "build/python-hs/python-hs") candidateDirs
-      found <- findFirstExistingPath candidatePaths
-      case found of
-        Just path -> return path
-        Nothing -> error "python-hs executable not found from Paths_python_hs.getBinDir or test binary layout"
-
-    findFirstExistingPath [] = return Nothing
-    findFirstExistingPath (candidate : rest) = do
-      exists <- doesFileExist candidate
-      if exists
-        then return (Just candidate)
-        else findFirstExistingPath rest
-
     restoreRunnerEngine previous =
       case previous of
         Nothing -> unsetEnv "PYTHON_HS_RUNNER_ENGINE"

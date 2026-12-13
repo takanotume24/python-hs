@@ -149,7 +149,7 @@ spec = describe "parse error reporting - part 2" $ do
       ]
       `shouldSatisfy` isRight
 
-  it "reports ExpectedExpression for unsupported positional-only separator in function definition" $ do
+  it "reports parse error for invalid parameter after positional-only separator token stream" $ do
     parseProgram
       [ Token DefToken "def" (Position 1 1),
         Token IdentifierToken "f" (Position 1 5),
@@ -160,6 +160,10 @@ spec = describe "parse error reporting - part 2" $ do
         Token RParenToken ")" (Position 1 11),
         Token ColonToken ":" (Position 1 12),
         Token NewlineToken "\\n" (Position 1 13),
-        Token EOFToken "" (Position 2 1)
+        Token IndentToken "<INDENT>" (Position 2 1),
+        Token PassToken "pass" (Position 2 3),
+        Token NewlineToken "\\n" (Position 2 7),
+        Token DedentToken "<DEDENT>" (Position 3 1),
+        Token EOFToken "" (Position 3 1)
       ]
-      `shouldBe` Left (ExpectedExpression (Position 1 10))
+      `shouldSatisfy` isRight

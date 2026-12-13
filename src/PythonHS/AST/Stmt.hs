@@ -85,9 +85,19 @@ data Stmt
       { deleteStmtTarget :: String,
         deleteStmtPos :: Position
       }
+  | DeleteManyStmt
+      { deleteManyStmtTargets :: [String],
+        deleteManyStmtPos :: Position
+      }
   | DeleteSubscriptStmt
       { deleteSubscriptStmtTarget :: Expr,
         deleteSubscriptStmtPos :: Position
+      }
+  | SubscriptAttrAssignStmt
+      { subscriptAttrAssignStmtTarget :: Expr,
+        subscriptAttrAssignStmtAttr :: String,
+        subscriptAttrAssignStmtValue :: Expr,
+        subscriptAttrAssignStmtPos :: Position
       }
   | AssertStmt
       { assertStmtCond :: Expr,

@@ -30,6 +30,8 @@ import PythonHS.VM.CompileRaiseStmt (compileRaiseStmt)
 import PythonHS.VM.CompileRaiseStmtConfig (CompileRaiseStmtConfig (..))
 import PythonHS.VM.CompileSubscriptAssign (compileSubscriptAssign)
 import PythonHS.VM.CompileSubscriptAssignConfig (CompileSubscriptAssignConfig (..))
+import PythonHS.VM.CompileSubscriptAttrAssign (compileSubscriptAttrAssign)
+import PythonHS.VM.CompileSubscriptAttrAssignConfig (CompileSubscriptAttrAssignConfig (..))
 import PythonHS.VM.CompileTryExcept (compileTryExcept)
 import PythonHS.VM.CompileTryExceptConfig (CompileTryExceptConfig (..))
 import PythonHS.VM.CompileWhileStmt (compileWhileStmt)
@@ -102,7 +104,9 @@ compileProgram Program {programStmts = stmts} = do
         ModAssignStmt {modAssignStmtName = name, modAssignStmtValue = expr, modAssignStmtPos = pos} -> compileCompoundAssign CompileCompoundAssignConfig {compileCompoundAssignCompileExpr = compileExprAt', compileCompoundAssignBaseIndex = baseIndex, compileCompoundAssignName = name, compileCompoundAssignExpr = expr, compileCompoundAssignPos = pos, compileCompoundAssignOp = ModuloOperator}
         FloorDivAssignStmt {floorDivAssignStmtName = name, floorDivAssignStmtValue = expr, floorDivAssignStmtPos = pos} -> compileCompoundAssign CompileCompoundAssignConfig {compileCompoundAssignCompileExpr = compileExprAt', compileCompoundAssignBaseIndex = baseIndex, compileCompoundAssignName = name, compileCompoundAssignExpr = expr, compileCompoundAssignPos = pos, compileCompoundAssignOp = FloorDivideOperator}
         SubscriptAssignStmt {subscriptAssignStmtTarget = target, subscriptAssignStmtValue = expr, subscriptAssignStmtPos = pos} -> compileSubscriptAssign CompileSubscriptAssignConfig {compileSubscriptAssignCompileExpr = compileExprAt', compileSubscriptAssignBaseIndex = baseIndex, compileSubscriptAssignTarget = target, compileSubscriptAssignValue = expr, compileSubscriptAssignPos = pos}
+        SubscriptAttrAssignStmt {subscriptAttrAssignStmtTarget = target, subscriptAttrAssignStmtAttr = attrName, subscriptAttrAssignStmtValue = expr, subscriptAttrAssignStmtPos = pos} -> compileSubscriptAttrAssign CompileSubscriptAttrAssignConfig {compileSubscriptAttrAssignCompileExpr = compileExprAt', compileSubscriptAttrAssignBaseIndex = baseIndex, compileSubscriptAttrAssignTarget = target, compileSubscriptAttrAssignAttr = attrName, compileSubscriptAttrAssignValue = expr, compileSubscriptAttrAssignPos = pos}
         DeleteStmt {deleteStmtTarget = target} -> Right (CompileExprResult {compileExprResultCode = [DeleteName {deleteNameTarget = target}], compileExprResultEndIndex = baseIndex + 1})
+        DeleteManyStmt {deleteManyStmtTargets = targets} -> Right (CompileExprResult {compileExprResultCode = map (\name -> DeleteName {deleteNameTarget = name}) targets, compileExprResultEndIndex = baseIndex + length targets})
         DeleteSubscriptStmt {deleteSubscriptStmtTarget = target, deleteSubscriptStmtPos = pos} -> compileDeleteSubscript CompileDeleteSubscriptConfig {compileDeleteSubscriptCompileExpr = compileExprAt', compileDeleteSubscriptBaseIndex = baseIndex, compileDeleteSubscriptTarget = target, compileDeleteSubscriptPos = pos}
         AssertStmt {assertStmtCond = condition, assertStmtPos = pos} -> do
           conditionResult <- compileExprAt' baseIndex condition

@@ -1,9 +1,10 @@
 module PythonHS.Parser.ParseClassStmt (parseClassStmt) where
 
+import Data.Maybe (listToMaybe)
 import PythonHS.AST.Stmt (Stmt (..))
 import PythonHS.Lexer.Position (Position (..))
 import PythonHS.Lexer.Token (Token (..))
-import PythonHS.Lexer.TokenType (TokenType (ColonToken, DotToken, IdentifierToken, LParenToken, RParenToken))
+import PythonHS.Lexer.TokenType (TokenType (ColonToken, CommaToken, DotToken, IdentifierToken, LParenToken, RParenToken))
 import PythonHS.Parser.ParseClassStmtConfig (ParseClassStmtConfig (..))
 import PythonHS.Parser.ParseError (ParseError (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
@@ -18,9 +19,9 @@ parseClassStmt config =
         Token {tokenType = ColonToken} : afterColon ->
           buildClassStmt parseSuiteFn posClass className Nothing afterColon
         Token {tokenType = LParenToken} : afterParen ->
-          case consumeDottedName afterParen of
-            Just (baseName, Token {tokenType = RParenToken} : Token {tokenType = ColonToken} : afterColon) ->
-              buildClassStmt parseSuiteFn posClass className (Just baseName) afterColon
+          case parseBaseList afterParen of
+            Just (bases, Token {tokenType = RParenToken} : Token {tokenType = ColonToken} : afterColon) ->
+              buildClassStmt parseSuiteFn posClass className (listToMaybe bases) afterColon
             _ -> Left (ExpectedExpression {parseErrorPosition = positionAfterParen afterParen})
         Token {position = pos'} : _ -> Left (ExpectedExpression {parseErrorPosition = pos'})
         _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
@@ -28,9 +29,21 @@ parseClassStmt config =
     positionAfterParen (Token {position = pos'} : _) = pos'
     positionAfterParen [] = Position {line = 0, column = 0}
 
-    consumeDottedName (Token {tokenType = IdentifierToken, lexeme = firstName} : afterFirst) =
-      Just (collectDottedName firstName afterFirst)
-    consumeDottedName _ = Nothing
+    -- A base list is a comma-separated list of dotted names with an optional
+    -- trailing comma, e.g. @(A, B,)@ or @()@. The first base is kept; the VM
+    -- currently supports single inheritance only.
+    parseBaseList tokens@(Token {tokenType = RParenToken} : _) = Just ([], tokens)
+    parseBaseList tokens =
+      case tokens of
+        Token {tokenType = IdentifierToken, lexeme = firstName} : afterFirst ->
+          let (baseName, afterName) = collectDottedName firstName afterFirst
+           in case afterName of
+                Token {tokenType = CommaToken} : afterComma ->
+                  case parseBaseList afterComma of
+                    Just (moreBases, afterMore) -> Just (baseName : moreBases, afterMore)
+                    Nothing -> Nothing
+                _ -> Just ([baseName], afterName)
+        _ -> Nothing
 
     collectDottedName firstName (Token {tokenType = DotToken} : Token {tokenType = IdentifierToken, lexeme = nextName} : afterNext) =
       collectDottedName (firstName ++ "." ++ nextName) afterNext

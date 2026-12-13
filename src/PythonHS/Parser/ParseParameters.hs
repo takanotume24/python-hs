@@ -5,7 +5,7 @@ import PythonHS.AST.Expr (Expr)
 import PythonHS.AST.FunctionDefault (FunctionDefault (..))
 import PythonHS.Lexer.Position (Position (Position))
 import PythonHS.Lexer.Token (Token (Token), position)
-import PythonHS.Lexer.TokenType (TokenType (AssignToken, ColonToken, CommaToken, DoubleStarToken, IdentifierToken, RParenToken, StarToken))
+import PythonHS.Lexer.TokenType (TokenType (AssignToken, ColonToken, CommaToken, DoubleStarToken, IdentifierToken, RParenToken, SlashToken, StarToken))
 import PythonHS.Parser.ParseError (ParseError (ExpectedExpression))
 import PythonHS.Parser.ParseParametersResult (ParseParametersResult (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
@@ -15,6 +15,12 @@ parseParameters :: ([Token] -> Either ParseError (ParseResult Expr)) -> [Token] 
 parseParameters parseExpr = parseParametersWithState False False False False Set.empty
   where
     parseParametersWithState _ _ _ _ _ (Token RParenToken _ _ : rest) = Right (ParseResult {parseResultValue = ParseParametersResult {parseParametersResultParams = [], parseParametersResultDefaults = []}, parseResultRemaining = rest})
+    -- A slash marker marks end of positional-only parameters, e.g. @(a, /, b)@
+    -- or @(a, b, /)@. It contributes no parameter name.
+    parseParametersWithState _ _ _ _ _ (Token SlashToken _ _ : Token CommaToken _ _ : rest) =
+      parseParametersWithState False False False False Set.empty rest
+    parseParametersWithState _ _ _ _ _ (Token SlashToken _ _ : Token RParenToken _ _ : rest) =
+      Right (ParseResult {parseResultValue = ParseParametersResult {parseParametersResultParams = [], parseParametersResultDefaults = []}, parseResultRemaining = rest})
     parseParametersWithState seenDefault seenVarArg seenKwArg seenKwOnly seenNames ts = do
       paramResult <- parseSingleParameter ts
       let paramRecord = parseResultValue paramResult

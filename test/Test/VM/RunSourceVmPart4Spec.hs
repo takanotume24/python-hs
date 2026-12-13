@@ -151,8 +151,8 @@ spec = describe "runSourceVm (vm mvp) - part 4" $ do
   it "supports keyword-only separator in function definition" $ do
     runSourceVm "def f(*, a=1):\n  return a\nprint f(a=5)\n" `shouldBe` Right ["5"]
 
-  it "returns parse error for unsupported positional-only separator in function definition" $ do
-    runSourceVm "def f(a, /):\n  pass\n" `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 10})"
+  it "supports positional-only separator in function definition" $ do
+    runSourceVm "def f(a, /):\n  pass\n" `shouldBe` Right []
 
   it "accepts type annotation in function parameter" $ do
     runSourceVm "def f(a: int):\n  return a\nprint f(1)\n" `shouldBe` Right ["1"]

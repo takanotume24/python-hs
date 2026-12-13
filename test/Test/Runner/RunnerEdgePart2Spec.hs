@@ -151,8 +151,8 @@ spec = describe "runSource (integration edge/error) - part 2" $ do
   it "supports keyword-only separator in function definition" $ do
     runSource "def f(*, a=1):\n  return a\nprint f(a=5)\n" `shouldBe` Right ["5"]
 
-  it "returns parse error for unsupported positional-only separator in function definition" $ do
-    runSource "def f(a, /):\n  pass\n" `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 10})"
+  it "supports positional-only separator in function definition" $ do
+    runSource "def f(a, /):\n  pass\n" `shouldBe` Right []
 
   it "accepts type annotation in function parameter" $ do
     runSource "def f(a: int):\n  return a\nprint f(1)\n" `shouldBe` Right ["1"]

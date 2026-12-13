@@ -20,11 +20,42 @@ parseSubscriptAssignStmt config =
       case parseResultValue targetResult of
         target@IndexExpr {} -> parseAssignment target (parseResultRemaining targetResult)
         target@SliceExpr {} -> parseAssignment target (parseResultRemaining targetResult)
+        GetAttrExpr {getAttrExprObj = obj, getAttrExprAttr = attrName}
+          | isSubscriptTarget obj ->
+              parseAttrAssignment obj attrName (parseResultRemaining targetResult)
         _ -> Nothing
     Left _ -> Nothing
   where
     tokenStream = parseSubscriptAssignStmtTokenStream config
     parseExpr = parseSubscriptAssignStmtExpr config
+
+    isSubscriptTarget expr =
+      case expr of
+        IndexExpr {} -> True
+        GetAttrExpr {getAttrExprObj = nestedObj} -> isSubscriptTarget nestedObj
+        _ -> False
+
+    -- Assignment to an attribute of a subscripted object, e.g.
+    -- @exc_details[1].__context__ = fixed_ctx@. The attribute name is the
+    -- innermost one directly attached to the subscript chain.
+    parseAttrAssignment target attrName remaining =
+      case remaining of
+        Token {tokenType = AssignToken} : rest -> Just (attrAssignment target attrName rest)
+        _ -> Nothing
+
+    attrAssignment target attrName rest = do
+      valueResult <- parseExpr rest
+      Right
+        ParseResult
+          { parseResultValue =
+              SubscriptAttrAssignStmt
+                { subscriptAttrAssignStmtTarget = target,
+                  subscriptAttrAssignStmtAttr = attrName,
+                  subscriptAttrAssignStmtValue = parseResultValue valueResult,
+                  subscriptAttrAssignStmtPos = exprPos target
+                },
+            parseResultRemaining = parseResultRemaining valueResult
+          }
 
     parseAssignment target remaining =
       case remaining of

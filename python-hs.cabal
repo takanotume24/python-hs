@@ -297,6 +297,10 @@ library
     , PythonHS.Parser.ParseUnpackAssign
     , PythonHS.Parser.ParseUnpackAssignConfig
     , PythonHS.Parser.ParseUnpackNames
+    , PythonHS.Parser.CollectDottedAssignTarget
+    , PythonHS.Parser.ConcatenateStrings
+    , PythonHS.Parser.ContainsTopLevelCommaBeforeAssign
+    , PythonHS.Parser.SkipAwaitPrefix
     , PythonHS.Parser.TokenAsIdentifier
     , PythonHS.Evaluator.BindContextResult
     , PythonHS.Evaluator.EnterContextManager
@@ -449,6 +453,8 @@ library
     , PythonHS.VM.CompileRaiseStmt
     , PythonHS.VM.CompileRaiseStmtConfig
     , PythonHS.VM.CompileSubscriptAssign
+    , PythonHS.VM.CompileSubscriptAttrAssign
+    , PythonHS.VM.CompileSubscriptAttrAssignConfig
     , PythonHS.VM.CompileSubscriptAssignConfig
     , PythonHS.VM.CompileDecoratorApplications
     , PythonHS.VM.ToCallArg
@@ -540,6 +546,7 @@ library
     , PythonHS.VM.ExecuteInstantiateTopIfClassConfig
     , PythonHS.VM.ExecuteStoreClassAttr
     , PythonHS.VM.ExecuteDeleteName
+    , PythonHS.VM.ExecuteStoreAttrOnSubscript
     , PythonHS.VM.ExecuteForNext
     , PythonHS.VM.ExecuteListComprehension
     , PythonHS.VM.ExecuteLoadAttr
@@ -776,7 +783,13 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramTrailingCommaUnpackSpec
     , Test.Parser.ParseProgramBareYieldSpec
     , Test.Parser.ParseProgramDottedExceptSpec
+    , Test.Parser.ParseProgramAsyncSpec
+    , Test.Parser.ParseProgramDelManySpec
+    , Test.Parser.ParseProgramDottedUnpackAssignSpec
     , Test.Parser.ParseProgramKeywordAttributeSpec
+    , Test.Parser.ParseProgramMatchAsIdentifierSpec
+    , Test.Parser.ParseProgramPosOnlyParamSpec
+    , Test.Parser.ParseProgramSubscriptAttrAssignSpec
     , Test.Parser.ParseProgramReturnTupleSpec
     , Test.Parser.ParserErrorPart1Spec
     , Test.Parser.ParserErrorPart2Spec

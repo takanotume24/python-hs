@@ -2317,3 +2317,18 @@
 - [x] P151-5: `third_party/cpython/Lib/test/support/warnings_helper.py` がパース可能になることを確認
 - [x] P151-6: 全テスト PASS（1867 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
 - [ ] P151-7: バルク実行を再実行し、parse エラー 15,190 件の内訳を新カテゴリ（async/await 等）で分析して次の修正 Wave を決める
+
+## 現在のスコープ（P152: パーサ欠落の修正 Wave 2 — contextlib.py フルパース達成）
+- [x] P152-1: `async def` / `async for` / `async with` をソフトキーワードとして受理（`async` をスキップし通常文としてパース、`ParseProgramAsyncSpec` 7 examples）
+- [x] P152-2: `await expr` を `parsePrimary` でスキップし `expr` と等価なセマンティクスで受理（同期 VM では関数が直接値を返すため等価）
+- [x] P152-3: ドット付きアンパック代入（`self.func, self.args, self.kwds = ...`）— `ParseUnpackNames` を dot 継続・カンマスキップ・ドット名分岐に拡張、ディスパッチを `ContainsTopLevelCommaBeforeAssign` でゲート（`ParseProgramDottedUnpackAssignSpec` 5 examples）
+- [x] P152-4: 複数ベースクラス（`class T(A, B):`、括弧複数行ベースリスト、トレイリングカンマ、空ベースリスト）— 最初のベースを採用してパース受理（VM の複数継承は別スコープ、`ParseProgramDottedClassBaseSpec` 4 examples）
+- [x] P152-5: `del a, b, c`（複数ターゲット、ドット付きターゲット）— 新 AST ノード `DeleteManyStmt` を追加しパーサ/コンパイル/位置情報/ローカル収集/エイリアス変換/Evaluator を更新（`ParseProgramDelManySpec` 4 examples）
+- [x] P152-6: `match` ソフトキーワード — 後続が `=` / `,` / `.` の場合は通常識別子として扱う（`ParseProgramMatchAsIdentifierSpec` 4 examples）
+- [x] P152-7: 位置引数専用マーカー `/`（`def f(a, /, *args, **kwds)`）— `ParseParameters` でマーカーを受理しパラメータ名に影響させない（`ParseProgramPosOnlyParamSpec` 4 examples、既存の `/` 未対応を期待する 3 spec を更新）
+- [x] P152-8: 添字付きオブジェクトの属性代入（`exc_details[1].__context__ = fixed_ctx`）— 新 AST ノード `SubscriptAttrAssignStmt` と新命令 `StoreAttrOnSubscript`（getitem → 属性更新 → setitem → ルート名再バインド、frozen dataclass チェック付き）を追加（`ParseProgramSubscriptAttrAssignSpec` 4 examples）
+- [x] P152-9: `third_party/cpython/Lib/contextlib.py` のパース成功を確認（Wave 2 の開始点だった line 126 の複数行クラスベースから全constructがパース可能に）
+- [x] P152-10: 既存のコンパイラ警告を修正（`EvalSliceExpr` の冗長 import、`EvalStatements` の name shadowing、`CLIPart2Spec` の未使用 binding、`RunSourceVmPart30Spec` の冗長 import と shadowing）
+- [x] P152-11: `cabal.project` に並列ビルド設定（`parallel: True` / `jobs: $ncpus`）を追加
+- [x] P152-12: 全テスト PASS（1898 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
+- [ ] P152-13: バルク実行を再実行し、parse エラー内訳を新カテゴリで分析して次の修正 Wave を決める

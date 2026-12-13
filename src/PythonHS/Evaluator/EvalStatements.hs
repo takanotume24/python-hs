@@ -45,7 +45,7 @@ evalStatements env fenv outputs (stmt : rest) =
       evalStatements (Map.insert assignStmtName val envAfterExpr) fenv (outputs ++ exprOuts) rest
     AssignChainStmt {assignChainStmtTargets, assignChainStmtValue} -> do
       (val, exprOuts, envAfterExpr) <- extractResult <$> evalExpr' assignChainStmtValue
-      let envAfterChain = foldl (\env name -> Map.insert name val env) envAfterExpr assignChainStmtTargets
+      let envAfterChain = foldl (\envAcc name -> Map.insert name val envAcc) envAfterExpr assignChainStmtTargets
       evalStatements envAfterChain fenv (outputs ++ exprOuts) rest
     AssignUnpackStmt {assignUnpackStmtPos} ->
       Left $ "Runtime error: tuple unpack assignment is only supported in vm engine at " ++ showPos assignUnpackStmtPos
@@ -70,6 +70,8 @@ evalStatements env fenv outputs (stmt : rest) =
       evalAssignStmt (assignInput floorDivAssignStmtName floorDivAssignStmtValue floorDivAssignStmtPos "//=")
     SubscriptAssignStmt {subscriptAssignStmtPos} ->
       Left $ "Runtime error: subscript assignment is only supported in vm engine at " ++ showPos subscriptAssignStmtPos
+    SubscriptAttrAssignStmt {subscriptAttrAssignStmtPos} ->
+      Left $ "Runtime error: subscript attribute assignment is only supported in vm engine at " ++ showPos subscriptAttrAssignStmtPos
     PrintStmt {printStmtValue} ->
       case printStmtValue of
         StringExpr {stringExprValue = s} -> evalStatements env fenv (outputs ++ [s]) rest
@@ -103,6 +105,7 @@ evalStatements env fenv outputs (stmt : rest) =
         then evalStatements envAfterCond fenv (outputs ++ condOuts) rest
         else Left $ "AssertionError: assertion failed at " ++ showPos assertStmtPos
     DeleteStmt {deleteStmtPos} -> Left $ "Runtime error: del is only supported in vm engine at " ++ showPos deleteStmtPos
+    DeleteManyStmt {deleteManyStmtPos} -> Left $ "Runtime error: del is only supported in vm engine at " ++ showPos deleteManyStmtPos
     DeleteSubscriptStmt {deleteSubscriptStmtPos} -> Left $ "Runtime error: del is only supported in vm engine at " ++ showPos deleteSubscriptStmtPos
     ExprStmt {exprStmtValue} -> do
       (_, exprOuts, envAfterExpr) <- extractResult <$> evalExpr' exprStmtValue

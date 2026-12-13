@@ -24,6 +24,7 @@ collectFunctionLocalDecls params stmts globalDecls =
         AnnAssignStmt {annAssignStmtName = name} -> addSimpleName name
         AssignUnpackStmt {assignUnpackStmtNames = names} -> Set.fromList (filter (not . isAttrPath) names)
         DeleteStmt {deleteStmtTarget = target} -> addSimpleName target
+        DeleteManyStmt {deleteManyStmtTargets = targets} -> Set.unions (map addSimpleName targets)
         ForStmt {forStmtVar = name, forStmtBody = body, forStmtElse = maybeElse} -> Set.union (Set.insert name (foldMap collectFromStmt body)) (maybe Set.empty (foldMap collectFromStmt) maybeElse)
         WithStmt {withStmtVarName = maybeName, withStmtBody = body} ->
           let fromName = maybe Set.empty Set.singleton maybeName

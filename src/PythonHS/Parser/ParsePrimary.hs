@@ -1,6 +1,5 @@
 module PythonHS.Parser.ParsePrimary (parsePrimary) where
 
-import PythonHS.AST.BinaryOperator (BinaryOperator (AddOperator))
 import PythonHS.AST.Expr (Expr (..))
 import PythonHS.Lexer.Position (Position (..))
 import PythonHS.Lexer.Token (Token (Token), lexeme, position)
@@ -26,6 +25,7 @@ import PythonHS.Lexer.TokenType
         TrueToken
       ),
   )
+import PythonHS.Parser.ConcatenateStrings (concatenateStrings)
 import PythonHS.Parser.DesugarStarredTuple (desugarStarredTuple)
 import PythonHS.Parser.ExprPos (exprPos)
 import PythonHS.Parser.NormalizeFloatLiteral (normalizeFloatLiteral)
@@ -47,11 +47,12 @@ import PythonHS.Parser.ParsePrimaryConfig (ParsePrimaryConfig (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
 import PythonHS.Parser.ParseSubscriptExpr (parseSubscriptExpr)
 import PythonHS.Parser.ParseSubscriptExprConfig (ParseSubscriptExprConfig (..))
+import PythonHS.Parser.SkipAwaitPrefix (skipAwaitPrefix)
 import PythonHS.Parser.TokenAsIdentifier (tokenAsIdentifier)
 
 parsePrimary :: ParsePrimaryConfig -> Either ParseError (ParseResult Expr)
 parsePrimary config = do
-  atomResult <- parseAtom (parsePrimaryTokenStream config)
+  atomResult <- parseAtom (skipAwaitPrefix (parsePrimaryTokenStream config))
   let baseExpr = parseResultValue atomResult
       remaining = parseResultRemaining atomResult
   parsePostfix baseExpr remaining
@@ -134,14 +135,6 @@ parsePrimary config = do
       (moreExprs, remaining) <- collectAdjacentFStrings rest
       Right (adjacentExpr : moreExprs, remaining)
     collectAdjacentFStrings rest = Right ([], rest)
-
-    concatenateStrings leftExpr rightExpr =
-      BinaryExpr
-        { binaryExprOp = AddOperator,
-          binaryExprLeft = leftExpr,
-          binaryExprRight = rightExpr,
-          binaryExprPos = exprPos leftExpr
-        }
 
     collectAdjacentBytes (Token BytesToken value _ : rest) =
       let (values, remaining) = collectAdjacentBytes rest

@@ -3,7 +3,7 @@ module Test.VM.RunSourceVmPart30Spec (spec) where
 import PythonHS.RunSourceVm (runSourceVm)
 import PythonHS.RunSourceVmWithSearchPaths (runSourceVmWithSearchPaths)
 import PythonHS.RunSourceVmWithSearchPathsConfig (RunSourceVmWithSearchPathsConfig (..))
-import System.Directory (createDirectory, createDirectoryIfMissing)
+import System.Directory (createDirectory)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (Spec, describe, it, shouldBe)
@@ -138,7 +138,5 @@ spec = describe "runSourceVm (vm mvp) - part 30" $ do
         result <- runIn dir "import pkg.a\n"
         result `shouldBe` Left "Import error: name not found a_value in pkg.a"
   where
-    writeFile path contents = Prelude.writeFile path contents
-
     runIn dir src = do
       runSourceVmWithSearchPaths (RunSourceVmWithSearchPathsConfig {runSourceVmWithSearchPathsSearchPaths = [dir], runSourceVmWithSearchPathsSource = src})

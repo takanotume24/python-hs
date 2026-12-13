@@ -37,6 +37,7 @@ import PythonHS.VM.ExecuteRaiseTopInstruction (executeRaiseTopInstruction)
 import PythonHS.VM.ExecuteRaiseTopInstructionConfig (ExecuteRaiseTopInstructionConfig (..))
 import PythonHS.VM.ExecuteStackInstruction (executeStackInstruction)
 import PythonHS.VM.ExecuteStackInstructionConfig (ExecuteStackInstructionConfig (..))
+import PythonHS.VM.ExecuteStoreAttrOnSubscript (executeStoreAttrOnSubscript)
 import PythonHS.VM.ExecuteStoreClassAttr (executeStoreClassAttr)
 import PythonHS.VM.ExecuteStoreName (executeStoreName)
 import PythonHS.VM.ExecuteStoreNameConfig (ExecuteStoreNameConfig (..))
@@ -78,6 +79,7 @@ executeOneInstruction execute state instruction =
                 StoreName name ->
                   executeStoreName ExecuteStoreNameConfig {executeStoreNameState = state, executeStoreNameName = name}
                 DeleteName target -> executeDeleteName state (DeleteName target)
+                StoreAttrOnSubscript attrName rootName -> executeStoreAttrOnSubscript state attrName rootName
                 BuildList count ->
                   case popValues PopValuesConfig {popValuesCount = count, popValuesStack = vmStack state} of
                     Left err -> Left err

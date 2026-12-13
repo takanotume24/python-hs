@@ -24,6 +24,8 @@ stmtPosition stmt =
     FloorDivAssignStmt {floorDivAssignStmtPos} -> floorDivAssignStmtPos
     SubscriptAssignStmt {subscriptAssignStmtPos} -> subscriptAssignStmtPos
     DeleteStmt {deleteStmtPos} -> deleteStmtPos
+    DeleteManyStmt {deleteManyStmtPos} -> deleteManyStmtPos
+    SubscriptAttrAssignStmt {subscriptAttrAssignStmtPos} -> subscriptAttrAssignStmtPos
     DeleteSubscriptStmt {deleteSubscriptStmtPos} -> deleteSubscriptStmtPos
     ExprStmt {exprStmtPos} -> exprStmtPos
     FunctionDefStmt {functionDefStmtPos} -> functionDefStmtPos
