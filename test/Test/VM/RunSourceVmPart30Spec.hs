@@ -129,6 +129,12 @@ spec = describe "runSourceVm (vm mvp) - part 30" $ do
         result <- runIn dir "from pkg.a import a\nprint a()\n"
         result `shouldBe` Right ["1"]
 
+    it "reports the module name when an imported module fails to parse" $
+      withSystemTempDirectory "vm-local-import-parse-error" $ \dir -> do
+        writeFile (dir </> "broken.py") "def broken(:\n  pass\n"
+        result <- runIn dir "import broken\n"
+        result `shouldBe` Left "ExpectedExpression (Position {line = 1, column = 12}) at: def broken(: in broken"
+
     it "reports a name that is not yet defined in a circular import" $
       withSystemTempDirectory "vm-local-circular-import-error" $ \dir -> do
         createDirectory (dir </> "pkg")

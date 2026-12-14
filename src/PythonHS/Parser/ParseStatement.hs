@@ -24,12 +24,12 @@ import PythonHS.Lexer.TokenType
         IfToken,
         ImportToken,
         LBracketToken,
+        LParenToken,
         MatchToken,
         NewlineToken,
         NonlocalToken,
         PassToken,
         PrintToken,
-        RBracketToken,
         RaiseToken,
         ReturnToken,
         StringToken,
@@ -48,6 +48,8 @@ import PythonHS.Parser.ParseAssignChainStmt (parseAssignChainStmt)
 import PythonHS.Parser.ParseAssignChainStmtConfig (ParseAssignChainStmtConfig (..))
 import PythonHS.Parser.ParseAugAssignStmt (parseAugAssignStmt)
 import PythonHS.Parser.ParseAugAssignStmtConfig (ParseAugAssignStmtConfig (..))
+import PythonHS.Parser.ParseBracketUnpackAssign (parseBracketUnpackAssign)
+import PythonHS.Parser.ParseBracketUnpackAssignConfig (ParseBracketUnpackAssignConfig (..))
 import PythonHS.Parser.ParseClassStmt (parseClassStmt)
 import PythonHS.Parser.ParseClassStmtConfig (ParseClassStmtConfig (..))
 import PythonHS.Parser.ParseCompoundStmt (parseCompoundStmt)
@@ -62,6 +64,10 @@ import PythonHS.Parser.ParseExprStatement (parseExprStatement)
 import PythonHS.Parser.ParseImportStmt (parseImportStmt)
 import PythonHS.Parser.ParseMatchStmt (parseMatchStmt)
 import PythonHS.Parser.ParseMatchStmtConfig (ParseMatchStmtConfig (..))
+import PythonHS.Parser.ParseParenUnpackAssign (parseParenUnpackAssign)
+import PythonHS.Parser.ParseParenUnpackAssignConfig (ParseParenUnpackAssignConfig (..))
+import PythonHS.Parser.ParsePrintStmt (parsePrintStmt)
+import PythonHS.Parser.ParsePrintStmtConfig (ParsePrintStmtConfig (..))
 import PythonHS.Parser.ParseRaiseStmt (parseRaiseStmt)
 import PythonHS.Parser.ParseRaiseStmtConfig (ParseRaiseStmtConfig (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
@@ -87,11 +93,8 @@ parseStatement tokenStream =
         Token {tokenType = AtToken, position = pos} : _ ->
           parseDecoratedStmt (ParseDecoratedStmtConfig {parseDecoratedStmtExpr = parseExpr, parseDecoratedStmtStatement = parseStatement, parseDecoratedStmtPos = pos, parseDecoratedStmtTokenStream = tokenStream})
         Token {tokenType = AssertToken} : _ -> parseAssertStmt tokenStream
-        Token {tokenType = PrintToken, position = pos} : rest -> do
-          valueResult <- parseExpr rest
-          let valueExpr = parseResultValue valueResult
-              remaining = parseResultRemaining valueResult
-          Right (ParseResult {parseResultValue = PrintStmt {printStmtValue = valueExpr, printStmtPos = pos}, parseResultRemaining = remaining})
+        Token {tokenType = PrintToken, position = pos} : rest ->
+          parsePrintStmt (ParsePrintStmtConfig {parsePrintStmtExpr = parseExpr, parsePrintStmtPos = pos, parsePrintStmtTokenStream = rest})
         Token {tokenType = ReturnToken, position = pos} : rest@(Token {tokenType = NewlineToken} : _) ->
           Right (ParseResult {parseResultValue = ReturnStmt {returnStmtValue = NoneExpr {noneExprPos = pos}, returnStmtPos = pos}, parseResultRemaining = rest})
         Token {tokenType = ReturnToken, position = pos} : rest -> do
@@ -171,12 +174,15 @@ parseStatement tokenStream =
                         Just statementResult -> Right statementResult
                         Nothing -> Left (ExpectedAssignAfterIdentifier {parseErrorPosition = pos})
         Token {tokenType = LBracketToken, position = pos} : _ ->
-          case collectBracketUnpackTarget tokenStream of
-            Just (targetNames, valueTokens) -> do
-              valueResult <- parseExpr valueTokens
-              let valueExpr = parseResultValue valueResult
-              (tupleValueExpr, remaining) <- parseTupleValueTail valueExpr (parseResultRemaining valueResult)
-              Right (ParseResult {parseResultValue = AssignUnpackStmt {assignUnpackStmtNames = targetNames, assignUnpackStmtValue = tupleValueExpr, assignUnpackStmtPos = pos}, parseResultRemaining = remaining})
+          case parseBracketUnpackAssign (ParseBracketUnpackAssignConfig {parseBracketUnpackAssignExpr = parseExpr, parseBracketUnpackAssignPos = pos, parseBracketUnpackAssignTokenStream = tokenStream}) of
+            Just statementResult -> statementResult
+            Nothing ->
+              case parseExprStatement tokenStream of
+                Just statementResult -> Right statementResult
+                Nothing -> Left (ExpectedExpression {parseErrorPosition = pos})
+        Token {tokenType = LParenToken, position = pos} : _ ->
+          case parseParenUnpackAssign (ParseParenUnpackAssignConfig {parseParenUnpackAssignExpr = parseExpr, parseParenUnpackAssignPos = pos, parseParenUnpackAssignTokenStream = tokenStream}) of
+            Just statementResult -> statementResult
             Nothing ->
               case parseExprStatement tokenStream of
                 Just statementResult -> Right statementResult
@@ -186,14 +192,3 @@ parseStatement tokenStream =
             Just statementResult -> Right statementResult
             Nothing -> Left (ExpectedExpression {parseErrorPosition = pos})
         [] -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
-  where
-    collectBracketUnpackTarget inputTokens =
-      case inputTokens of
-        Token {tokenType = LBracketToken} : rest -> goBracket rest []
-        _ -> Nothing
-      where
-        goBracket (Token {tokenType = IdentifierToken, lexeme = name} : Token {tokenType = CommaToken} : rest) acc =
-          goBracket rest (acc ++ [name])
-        goBracket (Token {tokenType = IdentifierToken, lexeme = name} : Token {tokenType = RBracketToken} : Token {tokenType = AssignToken} : valueTokens) acc =
-          Just (acc ++ [name], valueTokens)
-        goBracket _ _ = Nothing

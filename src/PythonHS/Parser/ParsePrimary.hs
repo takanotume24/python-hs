@@ -6,7 +6,6 @@ import PythonHS.Lexer.Token (Token (Token), lexeme, position)
 import PythonHS.Lexer.TokenType
   ( TokenType
       ( BytesToken,
-        CommaToken,
         DotToken,
         FStringToken,
         FalseToken,
@@ -19,19 +18,18 @@ import PythonHS.Lexer.TokenType
         MinusToken,
         NoneToken,
         RBraceToken,
-        RParenToken,
         StringToken,
         TildeToken,
-        TrueToken
+        TrueToken,
+        YieldToken
       ),
   )
 import PythonHS.Parser.ConcatenateStrings (concatenateStrings)
 import PythonHS.Parser.DesugarStarredTuple (desugarStarredTuple)
 import PythonHS.Parser.ExprPos (exprPos)
 import PythonHS.Parser.NormalizeFloatLiteral (normalizeFloatLiteral)
-import PythonHS.Parser.ParseCallArgument (parseCallArgument)
-import PythonHS.Parser.ParseCallArgumentConfig (ParseCallArgumentConfig (..))
-import PythonHS.Parser.ParseCallArgumentResult (ParseCallArgumentResult (..))
+import PythonHS.Parser.ParseCallArguments (parseCallArguments)
+import PythonHS.Parser.ParseCallArgumentsConfig (ParseCallArgumentsConfig (..))
 import PythonHS.Parser.ParseComprehensionTail (parseComprehensionTail)
 import PythonHS.Parser.ParseComprehensionTailConfig (ParseComprehensionTailConfig (..))
 import PythonHS.Parser.ParseDictDisplay (parseDictDisplay)
@@ -62,6 +60,13 @@ parsePrimary config = do
     parseAtom (Token TrueToken _ pos : rest) = Right (ParseResult {parseResultValue = IntegerExpr {integerExprValue = 1, integerExprPos = pos}, parseResultRemaining = rest})
     parseAtom (Token FalseToken _ pos : rest) = Right (ParseResult {parseResultValue = IntegerExpr {integerExprValue = 0, integerExprPos = pos}, parseResultRemaining = rest})
     parseAtom (Token NoneToken _ pos : rest) = Right (ParseResult {parseResultValue = NoneExpr {noneExprPos = pos}, parseResultRemaining = rest})
+    -- The @...@ literal (Ellipsis) is approximated as None; this keeps stdlib
+    -- modules such as _collections_abc parseable and importable until a
+    -- dedicated Ellipsis value is introduced.
+    parseAtom (Token DotToken _ pos : Token DotToken _ _ : Token DotToken _ _ : rest) = Right (ParseResult {parseResultValue = NoneExpr {noneExprPos = pos}, parseResultRemaining = rest})
+    -- A bare @yield@ used in an expression (e.g. @(yield)@) is approximated
+    -- as None; statement-level yield keeps its own parser path.
+    parseAtom (Token YieldToken _ pos : rest) = Right (ParseResult {parseResultValue = NoneExpr {noneExprPos = pos}, parseResultRemaining = rest})
     parseAtom (Token MinusToken _ pos : Token IntegerToken value _ : rest) = Right (ParseResult {parseResultValue = IntegerExpr {integerExprValue = negate (read value), integerExprPos = pos}, parseResultRemaining = rest})
     parseAtom (Token MinusToken _ pos : Token FloatToken value _ : rest) = Right (ParseResult {parseResultValue = FloatExpr {floatExprValue = negate (read (normalizeFloatLiteral value)), floatExprPos = pos}, parseResultRemaining = rest})
     parseAtom (Token MinusToken _ pos : rest) = do
@@ -142,12 +147,12 @@ parsePrimary config = do
     collectAdjacentBytes rest = ([], rest)
 
     parsePostfix (IdentifierExpr name pos) (Token LParenToken _ _ : rest) = do
-      argsResult <- parseArguments rest
+      argsResult <- parseCallArguments (ParseCallArgumentsConfig {parseCallArgumentsExpr = parsePrimaryExpr config, parseCallArgumentsTokenStream = rest})
       let args = parseResultValue argsResult
           afterArgs = parseResultRemaining argsResult
       parsePostfix (CallExpr {callExprName = name, callExprArgs = args, callExprPos = pos}) afterArgs
     parsePostfix calleeExpr (Token LParenToken _ _ : rest) = do
-      argsResult <- parseArguments rest
+      argsResult <- parseCallArguments (ParseCallArgumentsConfig {parseCallArgumentsExpr = parsePrimaryExpr config, parseCallArgumentsTokenStream = rest})
       let args = parseResultValue argsResult
           afterArgs = parseResultRemaining argsResult
       parsePostfix (CallValueExpr {callValueExprCallee = calleeExpr, callValueExprArgs = args, callValueExprPos = exprPos calleeExpr}) afterArgs
@@ -158,7 +163,7 @@ parsePrimary config = do
         Token {lexeme = attrName, position = attrPos} <- attrIdent =
           case afterName of
             Token LParenToken _ _ : argsTokens -> do
-              argsResult <- parseArguments argsTokens
+              argsResult <- parseCallArguments (ParseCallArgumentsConfig {parseCallArgumentsExpr = parsePrimaryExpr config, parseCallArgumentsTokenStream = argsTokens})
               parsePostfix (CallExpr {callExprName = attrName, callExprArgs = receiverExpr : parseResultValue argsResult, callExprPos = attrPos}) (parseResultRemaining argsResult)
             _ ->
               let chainedExpr = case receiverExpr of
@@ -172,22 +177,3 @@ parsePrimary config = do
           afterSubscript = parseResultRemaining subResult
       parsePostfix subscriptExpr afterSubscript
     parsePostfix expr rest = Right (ParseResult {parseResultValue = expr, parseResultRemaining = rest})
-
-    parseArguments (Token RParenToken _ _ : rest) = Right (ParseResult {parseResultValue = [], parseResultRemaining = rest})
-    parseArguments ts = parseArgumentsTail False [] ts
-    parseArgumentsTail seenKeywordArg accArgs tokenStream = do
-      argResult <- parseCallArgument (ParseCallArgumentConfig {parseCallArgumentExpr = parsePrimaryExpr config, parseCallArgumentTokenStream = tokenStream})
-      let argExpr = parseCallArgumentResultExpr (parseResultValue argResult)
-          isKeywordArg = parseCallArgumentResultIsKeyword (parseResultValue argResult)
-          mismatchPos = parseCallArgumentResultPos (parseResultValue argResult)
-          afterArg = parseResultRemaining argResult
-      if seenKeywordArg && not isKeywordArg
-        then Left (ExpectedExpression {parseErrorPosition = mismatchPos})
-        else case afterArg of
-          Token RParenToken _ _ : rest -> Right (ParseResult {parseResultValue = accArgs ++ [argExpr], parseResultRemaining = rest})
-          Token CommaToken _ _ : rest ->
-            case rest of
-              Token RParenToken _ _ : afterParen -> Right (ParseResult {parseResultValue = accArgs ++ [argExpr], parseResultRemaining = afterParen})
-              _ -> parseArgumentsTail (seenKeywordArg || isKeywordArg) (accArgs ++ [argExpr]) rest
-          Token _ _ pos : _ -> Left (ExpectedExpression {parseErrorPosition = pos})
-          _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})

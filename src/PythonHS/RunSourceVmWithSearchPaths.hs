@@ -3,6 +3,7 @@ module PythonHS.RunSourceVmWithSearchPaths (runSourceVmWithSearchPaths) where
 import PythonHS.AST.Program (Program)
 import PythonHS.Lexer.ScanTokens (scanTokens)
 import PythonHS.Parser.ParseProgram (parseProgram)
+import PythonHS.Parser.RenderParseErrorWithSource (renderParseErrorWithSource)
 import PythonHS.RunSourceVmWithSearchPathsConfig (RunSourceVmWithSearchPathsConfig (..))
 import PythonHS.VM.CompileProgram (compileProgram)
 import PythonHS.VM.ResolveLocalImports (resolveLocalImports)
@@ -25,5 +26,5 @@ runSourceVmWithSearchPaths config =
   where
     parseOnly source = do
       tokens <- either (Left . show) Right (scanTokens source)
-      parsed <- either (Left . show) Right (parseProgram tokens)
+      parsed <- either (Left . renderParseErrorWithSource source) Right (parseProgram tokens)
       Right (parsed :: Program)

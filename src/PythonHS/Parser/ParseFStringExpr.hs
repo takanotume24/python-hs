@@ -98,6 +98,8 @@ parseFStringExpr config = do
                       }
               | character == '!' && depth == 0 -> readConversion acc rest
               | character == ':' && depth == 0 -> readFormat acc Nothing rest
+              | character `elem` ['(', '['] -> go (acc ++ [character]) (depth + 1) Nothing rest
+              | character `elem` [')', ']'] && depth > 0 -> go (acc ++ [character]) (depth - 1) Nothing rest
               | otherwise -> go (acc ++ [character]) depth Nothing rest
 
         readConversion acc rest =

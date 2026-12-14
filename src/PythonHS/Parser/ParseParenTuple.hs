@@ -3,7 +3,10 @@ module PythonHS.Parser.ParseParenTuple (parseParenTuple) where
 import PythonHS.AST.Expr (Expr (..))
 import PythonHS.Lexer.Position (Position (..))
 import PythonHS.Lexer.Token (Token (Token), position)
-import PythonHS.Lexer.TokenType (TokenType (CommaToken, RParenToken, StarToken))
+import PythonHS.Lexer.TokenType (TokenType (CommaToken, ForToken, RParenToken, StarToken))
+import PythonHS.Parser.ExprPos (exprPos)
+import PythonHS.Parser.ParseComprehensionTail (parseComprehensionTail)
+import PythonHS.Parser.ParseComprehensionTailConfig (ParseComprehensionTailConfig (..))
 import PythonHS.Parser.ParseError (ParseError (..))
 import PythonHS.Parser.ParseParenTupleConfig (ParseParenTupleConfig (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
@@ -32,6 +35,18 @@ parseParenTuple config =
       case afterFirst of
         Token CommaToken _ _ : restTokens ->
           parseTupleTail parseExpr parenPos [firstExpr] restTokens
+        Token ForToken _ _ : _ -> do
+          comprehensionResult <-
+            parseComprehensionTail
+              ParseComprehensionTailConfig
+                { parseComprehensionTailExpr = parseExpr,
+                  parseComprehensionTailValueExpr = firstExpr,
+                  parseComprehensionTailListPos = exprPos firstExpr,
+                  parseComprehensionTailClauses = [],
+                  parseComprehensionTailClosingToken = RParenToken,
+                  parseComprehensionTailTokenStream = afterFirst
+                }
+          Right (ParseResult {parseResultValue = parseResultValue comprehensionResult, parseResultRemaining = parseResultRemaining comprehensionResult})
         Token RParenToken _ _ : restTokens ->
           Right (ParseResult {parseResultValue = firstExpr, parseResultRemaining = restTokens})
         tok : _ -> Left (ExpectedExpression {parseErrorPosition = position tok})

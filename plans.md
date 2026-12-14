@@ -2344,5 +2344,14 @@
 ## 現在のスコープ（P154: bulk 失敗集計 CLI と並列実行の修正）
 - [x] P154-1: 失敗ファイル（`caseId<TAB>category<TAB>message`）の集計 CLI `summarize-case-failures` を TDD 実装（`ParseFailureLine` / `FailureKind` / `SummarizeCaseFailures`、カテゴリ・種別・代表ケースを TSV 出力）
 - [x] P154-2: 全テスト + `cabal run quality-gate` 全項目 PASS を確認
-- [ ] P154-3: `--jobs 6` が実際に並列実行されるよう RTS に `-N` を設定（`-with-rtsopts=-N`）し、CPU 使用率で検証
-- [ ] P154-4: bulk 4 回目を `--failures-out` 付きで実行し、失敗種別の内訳から次の修正 Wave を決定
+- [x] P154-3: `--jobs 6` が実際に並列実行されるよう RTS に `-N` を設定（`-with-rtsopts=-N`）し、CPU 使用率（約 394%）で検証
+- [x] P154-4: bulk 4 回目を `--failures-out` 付きで実行し、失敗種別の内訳から次の修正 Wave を決定（parse `ExpectedExpression` 9,859 が最多）
+
+## 現在のスコープ（P155: stdlib パース互換 Wave 1 とエラーへのソース行付与）
+- [x] P155-1: 代表ケース `test___all__.py::AllTest::test_all` を再現し、`abc.py` の print kwargs を起点に stdlib のパース互換ギャップを順に解消
+- [x] P155-2: print 文の kwargs 対応（式パースを優先し、文末まで消費できない場合のみ呼出形式へフォールバック。位置引数のみ保持、`*args` は `desugarStarredTuple` で展開）
+- [x] P155-3: タプル代入（`(a, b) = ...` / `[a, b] = ...` / 末尾カンマ）、クラス定義のキーワード基底（`metaclass=`）、`...`（Ellipsis）、式内 `yield`、f-string 内の添字/スライス、ジェネレータ式（call 引数・括弧内）を TDD で追加
+- [x] P155-4: インポート先の字句/パースエラーにソース行（`at: <line>`）とモジュール名を付与（`RenderParseErrorWithSource`）し、失敗メッセージだけで原因箇所を特定できるようにする
+- [x] P155-5: 全テスト PASS（1969 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
+- [ ] P155-6: 次のブロッカー `_collections_abc.py` の `self[i], self[n-i-1] = ...`（添字ターゲットのタプル代入）を解消し、代表ケースのパースを前進させる
+- [ ] P155-7: パース失敗の診断を体系的に強化する（失敗トークン・キャレット・モジュール連鎖を出力する CLI を追加し、stdlib 全体の未対応構文を集計して Wave を決定）

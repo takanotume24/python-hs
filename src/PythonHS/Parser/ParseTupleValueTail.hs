@@ -22,7 +22,7 @@ parseTupleValueTail firstExpr tokens = do
   where
     collectTail (Token {tokenType = CommaToken} : rest) =
       case rest of
-        Token {tokenType = NewlineToken} : afterNewline -> Right ([], afterNewline)
+        Token {tokenType = NewlineToken} : _ -> Right ([], rest)
         [] -> Right ([], [])
         _ -> do
           itemResult <- parseExpr rest

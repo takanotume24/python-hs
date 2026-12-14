@@ -60,6 +60,13 @@ spec = describe "runSourceVm f-string extensions" $ do
     it "left aligns a string by default" $ do
       runSourceVm "s = 'ab'\nprint f\"{s:5}\"\n" `shouldBe` Right ["ab   "]
 
+  describe "subscripts and slices" $ do
+    it "keeps a slice colon inside the interpolation expression" $ do
+      runSourceVm "items = [1, 2, 3]\nprint f\"{items[:-1]}\"\n" `shouldBe` Right ["[1, 2]"]
+
+    it "keeps a subscript after a call" $ do
+      runSourceVm "items = [1, 2, 3]\nprint f\"{len(items[1:])}\"\n" `shouldBe` Right ["2"]
+
   describe "nested f-strings" $ do
     it "nests an f-string with different quotes" $ do
       runSourceVm "x = 1\nprint f\"{f'{x}'}\"\n" `shouldBe` Right ["1"]

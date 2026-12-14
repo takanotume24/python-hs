@@ -13,6 +13,7 @@ import PythonHS.AST.Stmt
   )
 import PythonHS.Lexer.ScanTokens (scanTokens)
 import PythonHS.Parser.ParseProgram (parseProgram)
+import PythonHS.Parser.RenderParseErrorWithSource (renderParseErrorWithSource)
 import PythonHS.VM.CollectExports (collectExports)
 import PythonHS.VM.DropLast (dropLast)
 import PythonHS.VM.FindModuleFile (findModuleFile)
@@ -141,10 +142,10 @@ resolveLocalImports searchPaths (Program rootStmts) = do
               Right moduleFile -> do
                 source <- readFile moduleFile
                 case scanTokens source of
-                  Left lexErr -> pure (Left (show lexErr))
+                  Left lexErr -> pure (Left (show lexErr ++ " in " ++ moduleKey))
                   Right tokens ->
                     case parseProgram tokens of
-                      Left parseErr -> pure (Left (show parseErr))
+                      Left parseErr -> pure (Left (renderParseErrorWithSource source parseErr ++ " in " ++ moduleKey))
                       Right (Program moduleStmts) -> do
                         let preloadedCache = Map.insert moduleKey ([], Map.empty) cache
                         let packagePath =

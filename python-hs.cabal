@@ -85,6 +85,7 @@ library
     , PythonHS.Parser.ParsePowerExpr
     , PythonHS.Parser.ParsePowerExprConfig
     , PythonHS.Parser.ParseProgram
+    , PythonHS.Parser.RenderParseErrorWithSource
     , PythonHS.RunSource
     , PythonHS.RunSourceVm
     , PythonHS.RunSourceVmWithSearchPaths
@@ -231,9 +232,13 @@ library
     , PythonHS.Parser.ParseAugAssignOperator
     , PythonHS.Parser.ParseAugAssignStmt
     , PythonHS.Parser.ParseAugAssignStmtConfig
+    , PythonHS.Parser.ParseBracketUnpackAssign
+    , PythonHS.Parser.ParseBracketUnpackAssignConfig
     , PythonHS.Parser.ParseCallArgument
     , PythonHS.Parser.ParseCallArgumentConfig
     , PythonHS.Parser.ParseCallArgumentResult
+    , PythonHS.Parser.ParseCallArguments
+    , PythonHS.Parser.ParseCallArgumentsConfig
     , PythonHS.Parser.ParseAssertStmt
     , PythonHS.Parser.ParseExprStatement
     , PythonHS.Parser.FStringInterpolation
@@ -247,6 +252,10 @@ library
     , PythonHS.Parser.ParseComprehensionTailConfig
     , PythonHS.Parser.ParseParenTuple
     , PythonHS.Parser.ParseParenTupleConfig
+    , PythonHS.Parser.ParseParenUnpackAssign
+    , PythonHS.Parser.ParseParenUnpackAssignConfig
+    , PythonHS.Parser.ParsePrintStmt
+    , PythonHS.Parser.ParsePrintStmtConfig
     , PythonHS.Parser.ParseSubscriptExpr
     , PythonHS.Parser.ParseSubscriptExprConfig
     , PythonHS.Parser.ParseSubscriptAssignStmt
@@ -824,12 +833,20 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramDottedExceptSpec
     , Test.Parser.ParseProgramAsyncSpec
     , Test.Parser.ParseProgramDelManySpec
+    , Test.Parser.ParseProgramClassKeywordBaseSpec
+    , Test.Parser.ParseProgramClassTrailingCommaSuiteSpec
     , Test.Parser.ParseProgramDottedUnpackAssignSpec
+    , Test.Parser.ParseProgramEllipsisSpec
+    , Test.Parser.ParseProgramGeneratorExpressionSpec
     , Test.Parser.ParseProgramKeywordAttributeSpec
     , Test.Parser.ParseProgramMatchAsIdentifierSpec
     , Test.Parser.ParseProgramPosOnlyParamSpec
+    , Test.Parser.ParseProgramParenUnpackSpec
+    , Test.Parser.ParseProgramPrintCallSpec
     , Test.Parser.ParseProgramSubscriptAttrAssignSpec
+    , Test.Parser.ParseProgramYieldExpressionSpec
     , Test.Parser.ParseProgramReturnTupleSpec
+    , Test.Parser.RenderParseErrorWithSourceSpec
     , Test.Parser.ParserErrorPart1Spec
     , Test.Parser.ParserErrorPart2Spec
     , Test.Parser.ParserErrorPart3Spec
