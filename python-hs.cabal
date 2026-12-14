@@ -695,7 +695,7 @@ executable run-cpython-test
     , python-hs
     , rts
   default-language:    GHC2024
-  ghc-options:         -Wall -threaded
+  ghc-options:         -Wall -threaded -with-rtsopts=-N
 
 executable watch-process
   hs-source-dirs:      app/watch-process
