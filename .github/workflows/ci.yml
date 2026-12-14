@@ -12,25 +12,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-      - uses: haskell-actions/setup@cd0d9bdd65b20557f41bea4dbe43d0b5fbbfe553 # v2.11.0
-        id: setup-haskell
         with:
-          ghc-version: '9.10.3'
-          cabal-version: 'latest'
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+          submodules: recursive
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Cache cabal index and store
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: |
-            ~/.cabal/packages
-            ~/.cabal/store
-            dist-newstyle
-          key: ${{ runner.os }}-ghc-${{ steps.setup-haskell.outputs.ghc-version }}-cabal-${{ hashFiles('cabal.project', '*.cabal') }}
+            ~/.cache/cabal/packages
+            ~/.local/state/cabal/store
+          key: ${{ runner.os }}-nix-cabal-${{ hashFiles('flake.lock', 'cabal.project', '*.cabal') }}
           restore-keys: |
-            ${{ runner.os }}-ghc-${{ steps.setup-haskell.outputs.ghc-version }}-cabal-
-      - name: Install system libraries
+            ${{ runner.os }}-nix-cabal-
+      - name: Cache cabal build artifacts
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: dist-newstyle
+          key: ${{ runner.os }}-nix-dist-${{ hashFiles('flake.lock', 'cabal.project', '*.cabal') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nix-dist-${{ hashFiles('flake.lock', 'cabal.project', '*.cabal') }}-
+            ${{ runner.os }}-nix-dist-
+      - name: Quality gate (Nix dev shell)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libncurses-dev
-      - name: Build and test
-        run: cabal test
-      - name: Check structure rules
-        run: cabal run check-structure
+          nix develop --command bash -c '
+            set -euo pipefail
+            for attempt in 1 2 3; do
+              if cabal update; then
+                break
+              fi
+              echo "cabal update failed (attempt ${attempt}); retrying..." >&2
+              sleep 5
+            done
+            cabal run quality-gate
+          '

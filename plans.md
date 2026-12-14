@@ -2355,3 +2355,11 @@
 - [x] P155-5: 全テスト PASS（1969 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
 - [ ] P155-6: 次のブロッカー `_collections_abc.py` の `self[i], self[n-i-1] = ...`（添字ターゲットのタプル代入）を解消し、代表ケースのパースを前進させる
 - [ ] P155-7: パース失敗の診断を体系的に強化する（失敗トークン・キャレット・モジュール連鎖を出力する CLI を追加し、stdlib 全体の未対応構文を集計して Wave を決定）
+
+## 現在のスコープ（P156: GitHub Actions の Nix 化と品質ゲート高速化）
+- [x] P156-1: GitHub Actions を Nix dev shell（`nix develop`）経由に変更し、`cabal run quality-gate` を実行
+- [x] P156-2: `.gitmodules` の vendor URL を相対 URL 化し、手元の SSH と CI の HTTPS の両方で submodule を取得できるようにする
+- [x] P156-3: Cabal 3.16 の実キャッシュパス（`~/.cache/cabal/packages` / `~/.local/state/cabal/store`）に CI キャッシュを修正し、`dist-newstyle` は別キーでキャッシュ
+- [x] P156-4: `quality-gate` の 5 ステップを並列実行し、`hlint -j` を有効化（従来約 73 秒 → 並列実測 19 秒台、再ビルド込み 38 秒）
+- [x] P156-5: Nix dev shell 経由の `cabal run quality-gate` が全項目 PASS することを確認
+

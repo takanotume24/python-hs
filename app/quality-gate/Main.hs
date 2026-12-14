@@ -1,5 +1,6 @@
 module Main (main) where
 
+import Control.Concurrent.Async (mapConcurrently)
 import Data.List (intercalate)
 import PythonHS.QualityGate.GateWatchdogConfigFrom (gateWatchdogConfigFrom)
 import PythonHS.WatchProcess.RunWatchedProcess (runWatchedProcess)
@@ -19,10 +20,10 @@ main = do
         [ ("cabal test", ["cabal", "test"]),
           ("check-structure", ["cabal", "run", "check-structure"]),
           ("ormolu", ["ormolu_check_placeholder"]),
-          ("hlint", ["hlint", "--no-exit-code", "src", "app"]),
+          ("hlint", ["hlint", "-j", "--no-exit-code", "src", "app"]),
           ("detect-positional-args", ["cabal", "run", "detect-positional-args", "--", "src"])
         ]
-  results <- mapM goGate gateSteps
+  results <- mapConcurrently goGate gateSteps
   let failed = filter (not . snd) results
   putStrLn ""
   putStrLn "=== Quality Gate Summary ==="
@@ -37,11 +38,9 @@ main = do
       hFlush stdout
       exitCode <- goCmd cmdArgs
       let passed = exitCode == ExitSuccess
-      if passed
-        then pure (name, True)
-        else do
-          putStrLn $ "  FAILED: " ++ name ++ " did not pass (output above)"
-          pure (name, False)
+      putStrLn ("  [" ++ (if passed then "PASS" else "FAIL") ++ "] " ++ name)
+      hFlush stdout
+      pure (name, passed)
 
     goCmd ("ormolu_check_placeholder" : _) = do
       (_, trackedFilesOutput, _) <- readProcessWithExitCode "git" ["ls-files", "*.hs"] ""
