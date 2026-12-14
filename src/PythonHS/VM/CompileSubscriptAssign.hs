@@ -3,6 +3,8 @@ module PythonHS.VM.CompileSubscriptAssign (compileSubscriptAssign) where
 import PythonHS.AST.Expr (Expr (..))
 import PythonHS.Evaluator.ShowPos (showPos)
 import PythonHS.Evaluator.Value (Value (NoneValue))
+import PythonHS.VM.CompileAssignTargets (compileAssignTargets)
+import PythonHS.VM.CompileAssignTargetsConfig (CompileAssignTargetsConfig (..))
 import PythonHS.VM.CompileExprResult (CompileExprResult (..))
 import PythonHS.VM.CompileSubscriptAssignConfig (CompileSubscriptAssignConfig (..))
 import PythonHS.VM.CompiledCallArg (CompiledCallArg (..))
@@ -17,6 +19,16 @@ compileSubscriptAssign config =
       indexResult <- compileExpr 0 indexExpr
       valueResult <- compileExpr 0 valueExpr
       pure (storeResult rootName "__python_hs_setitem__" [baseResult, indexResult, valueResult])
+    TupleExpr {tupleExprItems = unpackTargets} ->
+      compileAssignTargets
+        CompileAssignTargetsConfig
+          { compileAssignTargetsCompileExpr = compileExpr,
+            compileAssignTargetsCompileSubscript = compileSubscriptAssign,
+            compileAssignTargetsBaseIndex = baseIndex,
+            compileAssignTargetsTargets = unpackTargets,
+            compileAssignTargetsValue = valueExpr,
+            compileAssignTargetsPos = pos
+          }
     SliceExpr {sliceExprBase = baseExpr, sliceExprStart = maybeStart, sliceExprEnd = maybeEnd} -> do
       rootName <- baseName baseExpr
       baseResult <- compileExpr 0 baseExpr

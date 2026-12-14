@@ -219,6 +219,8 @@ library
       , PythonHS.Parser.ParseExpr
     , PythonHS.Parser.ParseExprConfig
     , PythonHS.Parser.ParseExprNoBitwiseOr
+    , PythonHS.Parser.ParseExprUnpackAssign
+    , PythonHS.Parser.ParseExprUnpackAssignConfig
     , PythonHS.Parser.ParseExprWithConfig
     , PythonHS.Parser.ParseComparisonItem
     , PythonHS.Parser.ParseBitwiseExpr
@@ -288,6 +290,8 @@ library
       , PythonHS.Parser.ParseYieldStmt
       , PythonHS.Parser.ParseYieldStmtConfig
     , PythonHS.Parser.ParseImportStmt
+    , PythonHS.Parser.ParseIdentifierStmt
+    , PythonHS.Parser.ParseIdentifierStmtConfig
     , PythonHS.Parser.ParseAlias
     , PythonHS.Parser.ParseFromImport
     , PythonHS.Parser.ParseFromImportResult
@@ -466,6 +470,7 @@ library
     , PythonHS.VM.CallExceptionClassBuiltinConfig
     , PythonHS.VM.BindCallArguments
       , PythonHS.VM.CompileCallArgsAt
+      , PythonHS.VM.CompileAssignTargets
       , PythonHS.VM.CompileClassDefStmt
       , PythonHS.VM.CompileClassStmt
     , PythonHS.VM.CompileCompoundAssign
@@ -619,6 +624,7 @@ library
     , PythonHS.VM.CallMathBuiltinConfig
     , PythonHS.VM.CallStdlibBuiltinConfig
     , PythonHS.VM.CompileCallArgsAtConfig
+    , PythonHS.VM.CompileAssignTargetsConfig
     , PythonHS.VM.CompileClassDefStmtConfig
     , PythonHS.VM.CompileClassStmtConfig
     , PythonHS.VM.CompileCompoundAssignConfig
@@ -844,6 +850,7 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramParenUnpackSpec
     , Test.Parser.ParseProgramPrintCallSpec
     , Test.Parser.ParseProgramSubscriptAttrAssignSpec
+    , Test.Parser.ParseProgramSubscriptUnpackAssignSpec
     , Test.Parser.ParseProgramYieldExpressionSpec
     , Test.Parser.ParseProgramReturnTupleSpec
     , Test.Parser.RenderParseErrorWithSourceSpec
@@ -904,6 +911,7 @@ test-suite python-hs-test
     , Test.VM.RunSourceVmPart40Spec
     , Test.VM.RunSourceVmPart41Spec
     , Test.VM.RunSourceVmPart42Spec
+    , Test.VM.RunSourceVmSubscriptUnpackSpec
     , Test.VM.RunInstructionsSpec
     , Test.VM.RunSourceVmAugAssignBitwiseSpec
     , Test.VM.RunSourceVmBlankLineSpec

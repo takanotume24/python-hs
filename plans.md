@@ -2353,8 +2353,9 @@
 - [x] P155-3: タプル代入（`(a, b) = ...` / `[a, b] = ...` / 末尾カンマ）、クラス定義のキーワード基底（`metaclass=`）、`...`（Ellipsis）、式内 `yield`、f-string 内の添字/スライス、ジェネレータ式（call 引数・括弧内）を TDD で追加
 - [x] P155-4: インポート先の字句/パースエラーにソース行（`at: <line>`）とモジュール名を付与（`RenderParseErrorWithSource`）し、失敗メッセージだけで原因箇所を特定できるようにする
 - [x] P155-5: 全テスト PASS（1969 examples, 0 failures）と `cabal run quality-gate` 全項目 PASS を確認
-- [ ] P155-6: 次のブロッカー `_collections_abc.py` の `self[i], self[n-i-1] = ...`（添字ターゲットのタプル代入）を解消し、代表ケースのパースを前進させる
-- [ ] P155-7: パース失敗の診断を体系的に強化する（失敗トークン・キャレット・モジュール連鎖を出力する CLI を追加し、stdlib 全体の未対応構文を集計して Wave を決定）
+- [x] P155-6: `_collections_abc.py` の `self[i], self[n-i-1] = ...`（添字ターゲットのタプル代入）を解消。`ParseExprUnpackAssign` で添字を含むターゲット列を `SubscriptAssignStmt` の `TupleExpr` として解析し、`CompileAssignTargets` が RHS を一度だけ評価して左から順に格納する。`_collections_abc.py` はパースを通過し、次は `abc` の実行時 import がブロッカー
+- [ ] P155-7: 代表ケース `test___all__.py::AllTest::test_all` の実行時ブロッカー（`__file__` が `./test___all__.py` になり `open` に失敗する）を解消し、stdlib 全体の import チェーンを前進させる
+- [ ] P155-8: パース失敗の診断を体系的に強化する（失敗トークン・キャレット・モジュール連鎖を出力する CLI を追加し、stdlib 全体の未対応構文を集計して Wave を決定）
 
 ## 現在のスコープ（P156: GitHub Actions の Nix 化と品質ゲート高速化）
 - [x] P156-1: GitHub Actions を Nix dev shell（`nix develop`）経由に変更し、`cabal run quality-gate` を実行
