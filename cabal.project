@@ -4,7 +4,12 @@ packages: .
 with-compiler: ghc-9.10.3
 
 -- モジュールの並列コンパイルを有効化（8 コアマシンで -j1 直列ビルドを回避）
-parallel: True
+-- Cabal 3.16 では `parallel` は廃止され、`jobs` が有効な設定。
 jobs: $ncpus
+
+-- `cabal run quality-gate` と品質ゲート内の `cabal build/test` が同じ
+-- 構成（tests 有効）を使うようにする。構成が交互に変わると package DB を
+-- 作り直してしまい、並列実行時に競合するため。
+tests: True
 
 constraints: haskeline -terminfo
