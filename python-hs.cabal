@@ -48,6 +48,10 @@ library
     , PythonHS.CPython.ExtractTestCases
     , PythonHS.CPython.FailureCategoryCount
     , PythonHS.CPython.FailureCategorySummaryLines
+    , PythonHS.CPython.FailureKind
+    , PythonHS.CPython.FailureKindCount
+    , PythonHS.CPython.FailureLine
+    , PythonHS.CPython.FailureSummary
     , PythonHS.CPython.FilterDeterministicPasses
     , PythonHS.CPython.FilterPassesArgs
     , PythonHS.CPython.FormatCaseId
@@ -58,6 +62,7 @@ library
     , PythonHS.CPython.MethodBodyScanState
     , PythonHS.CPython.ParseAllowlistEntry
     , PythonHS.CPython.ParseCaseId
+    , PythonHS.CPython.ParseFailureLine
     , PythonHS.CPython.PythonMethodBody
     , PythonHS.CPython.ReadFileSafely
     , PythonHS.CPython.ReportJson
@@ -69,6 +74,7 @@ library
     , PythonHS.CPython.RunCpythonTestConfig
     , PythonHS.CPython.RunCpythonTestOptions
     , PythonHS.CPython.StripMainGuard
+    , PythonHS.CPython.SummarizeCaseFailures
     , PythonHS.CPython.WriteFailureCaseLines
     , PythonHS.CPython.WritePassCaseLines
     , PythonHS.Parser.ParseError
@@ -720,6 +726,15 @@ executable filter-deterministic-passes
   default-language:    GHC2024
   ghc-options:         -Wall
 
+executable summarize-case-failures
+  hs-source-dirs:      app/summarize-case-failures
+  main-is:             Main.hs
+  build-depends:
+      base >=4.14 && <5
+    , python-hs
+  default-language:    GHC2024
+  ghc-options:         -Wall
+
 test-suite python-hs-test
   type:                exitcode-stdio-1.0
   hs-source-dirs:      test
@@ -733,12 +748,14 @@ test-suite python-hs-test
     , Test.CPython.ChunkListSpec
     , Test.CPython.ClassifyCaseFailureSpec
     , Test.CPython.ExtractTestCasesSpec
+    , Test.CPython.FailureKindSpec
     , Test.CPython.FilterDeterministicPassesSpec
     , Test.CPython.HasSuspiciousSourceTextSpec
     , Test.CPython.LoadAllCaseIdsSpec
     , Test.CPython.LoadCaseIdsSpec
     , Test.CPython.ParseAllowlistEntrySpec
     , Test.CPython.ParseCaseIdSpec
+    , Test.CPython.ParseFailureLineSpec
     , Test.CPython.PythonMethodBodySpec
     , Test.CPython.ReportJsonSpec
     , Test.CPython.RunChunksConcurrentlySpec
@@ -747,6 +764,7 @@ test-suite python-hs-test
     , Test.CPython.RunCpythonTestFileModeSpec
     , Test.CPython.RunCpythonTestSpec
     , Test.CPython.StripMainGuardSpec
+    , Test.CPython.SummarizeCaseFailuresSpec
     , Test.CPython.WriteFailureCaseLinesSpec
     , Test.CPython.WritePassCaseLinesSpec
     , Test.CLI.CLIPart1Spec
