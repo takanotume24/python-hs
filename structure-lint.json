@@ -14,5 +14,13 @@
   "positionalArgs": {
     "excludes": [],
     "skipFunctionPaths": ["/VM/"]
-  }
+  },
+  "lineLimits": [
+    {
+      "paths": ["."],
+      "extensions": [".md"],
+      "maxLines": 200,
+      "exclusions": ["third_party", "vendor", ".git", "dist-newstyle"]
+    }
+  ]
 }

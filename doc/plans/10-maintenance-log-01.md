@@ -1,0 +1,189 @@
+# 10 メンテナンス記録（1/5）
+
+[plans.md](../../plans.md) に戻る
+
+- 注記: 以下は時系列ログ。古い日付の「未対応」項目は、その後のエントリで仕様更新済みの場合がある。
+- 2026-11-21
+  - [x] P120 完了: 組み込みメソッド構文の拡張
+  - [x] P120 実装: parser の `receiver.method(args)` 脱糖で文字列・リスト・辞書の組み込みをメソッド構文で呼び出し可能
+  - [x] P120 テスト: `RunSourceVmPart25Spec` に 15 ケースを追加し、関数呼び出しとの parity を固定
+  - [x] P120 品質ゲート: `cabal run quality-gate` が全項目 PASS（1432 examples, 0 failures）
+  - [x] P119 完了: 反射型組み込み関数（type / isinstance / hasattr）
+  - [x] P119 実装: `CallReflectionBuiltin` を新設し、型名・クラス名・属性有無を返す
+  - [x] P119 実装: `hasattr` は継承を含むクラスメソッドとモジュール属性を解決
+  - [x] P119 テスト: `RunSourceVmPart24Spec` に 16 ケースを追加
+  - [x] P119 品質ゲート: `cabal run quality-gate` が全項目 PASS（1417 examples, 0 failures）
+  - [x] P118 完了: クラス特殊メソッドの最小対応（`__str__` / `__repr__`）
+  - [x] P118 実装: `CallInstanceMethodString` で `__str__` 優先・`__repr__` フォールバック
+  - [x] P118 実装: `ExecutePrintTop` で `print` のインスタンス表示を特殊メソッド解決
+  - [x] P118 実装: `CallStrConversion` で `str(instance)` を同じ経路に接続
+  - [x] P118 構造対応: `CallBuiltinOrFail` / `CallBuiltinOrFailConfig` を分離し 200 行制限を維持
+  - [x] P118 テスト: `RunSourceVmPart23Spec` に 10 ケースを追加
+  - [x] P118 品質ゲート: `cabal run quality-gate` が全項目 PASS（1401 examples, 0 failures）
+  - [x] P117 完了: 追加組み込み関数（pow / divmod / reversed / input）
+  - [x] P117 実装: `CallNumericExtraBuiltin` に `pow` / `divmod` を追加
+  - [x] P117 実装: `CallIterableBuiltin` に `reversed` を追加
+  - [x] P117 実装: `CallInputBuiltin` に `input` を追加（標準入力・EOF エラー）
+  - [x] P117 テスト: `RunSourceVmPart22Spec`（21 tests）と `CLIPart7Spec`（5 tests）を追加
+  - [x] P117 品質ゲート: `cabal run quality-gate` が全項目 PASS（1391 examples, 0 failures）
+  - [x] P116 完了: for ループのタプルアンパック
+  - [x] P116 実装: parser の for-target をカンマ区切り名リストとして受理
+  - [x] P116 実装: 複数 target を予約変数 + `AssignUnpackStmt` へ脱糖
+  - [x] P116 テスト: `RunSourceVmPart21Spec` に 9 ケースを追加
+  - [x] P116 品質ゲート: `cabal run quality-gate` が全項目 PASS（1365 examples, 0 failures）
+  - [x] P112 完了: 文字列メソッドの引数拡張
+  - [x] P112 実装: `startswith` / `endswith` / `find` / `rfind` / `index` / `rindex` / `count` の start/end 対応
+  - [x] P112 実装: `CallStringSearchBuiltin` を新設し、`CallStringBuiltin` は分割・変換系に整理
+  - [x] P112 実装: start/end の正規化を `rangeBounds` に共通化
+  - [x] P112 テスト: `RunSourceVmPart20Spec` に 37 ケースを追加
+  - [x] P112 品質ゲート: `cabal run quality-gate` が全項目 PASS（1356 examples, 0 failures）
+  - [x] P89 完了: `in` / `not in` 演算子
+  - [x] P89 実装: `BinaryOperator` に `InOperator` / `NotInOperator` を追加
+  - [x] P89 実装: `ParseExpr` で `in` / `not in` を比較演算子レベルで解析
+  - [x] P89 実装: `EvalBinaryOp` / `EvalExprBinary` でリスト・辞書・タプル・文字列のメンバシップ判定を評価
+  - [x] P89 構造対応: `EvalBinaryOpMembership` / `EvalExprBinaryMembership` / `ExpectNumber` / `ExpectTruthy` を分離し 200 行制限を遵守
+  - [x] P89 テスト: `RunSourceVmSpec` / `ParseProgramSpec` に `in` / `not in` のケースを追加
+  - [x] P89 品質ゲート: `cabal run quality-gate` が全項目 PASS（961 examples, 0 failures）
+  - [x] P90 完了: `is` / `is not` 演算子
+  - [x] P90 実装: `BinaryOperator` に `IsOperator` / `IsNotOperator` を追加
+  - [x] P90 実装: `TokenType` に `IsToken` を追加し `KeywordOrIdentifier` で `is` をキーワードとして認識
+  - [x] P90 実装: `ParseExpr` で `is` / `is not` を比較演算子レベルで解析
+  - [x] P90 実装: VM / AST 各経路で `is` / `is not` を構造等価で評価
+  - [x] P90 構造対応: `EvalBinaryOpIdentity` / `EvalBinaryOpIdentityConfig` / `EvalExprBinaryIdentity` / `EvalExprBinaryIdentityConfig` / `EvalBinaryOpEquality` / `EvalBinaryOpEqualityConfig` を分離し 200 行制限を遵守
+  - [x] P90 テスト: `RunSourceVmPart6Spec` / `ParseProgramPart14Spec` に `is` / `is not` のケースを追加
+  - [x] P90 品質ゲート: `cabal run quality-gate` が全項目 PASS（967 examples, 0 failures）
+  - [x] P91 完了: テストファイルの 200 行制限適用
+  - [x] P91 実装: `CheckStructureViolations` の `lineCountViolations` から `not isTestFile` 条件を削除
+  - [x] P91 実装: 超過していた 11 テストファイルをパート単位に機械分割
+  - [x] P91 品質ゲート: `cabal run quality-gate` が全項目 PASS
+  - [x] P92 完了: ビット演算子 `&`, `|`, `^`, `~`, `<<`, `>>`
+  - [x] P92 実装: `BinaryOperator` に 5 つのビット演算子を追加
+  - [x] P92 実装: `Expr` に `BitwiseNotExpr` を追加
+  - [x] P92 実装: `TokenType` / スキャナにビット演算子トークンを追加
+  - [x] P92 実装: `ParseExpr` にビット演算子優先度を追加し、パターン文脈では `|` を OR パターン区切りとして扱う `parseExprNoBitwiseOr` を追加
+  - [x] P92 実装: VM / AST 各経路でビット演算子を整数演算として評価
+  - [x] P92 構造対応: `ParseExprWithConfig` / `ParseExprConfig` / `ParseBitwiseExpr` / `ParseBitwiseExprConfig` / `EvalBinaryOpBitwise` / `EvalBinaryOpBitwiseConfig` / `EvalExprBinaryBitwise` / `EvalExprBinaryBitwiseConfig` を分離し 200 行制限と positional-args を遵守
+  - [x] P92 テスト: `RunSourceVmPart6Spec` / `ParseProgramPart14Spec` にビット演算子のケースを追加
+  - [x] P92 品質ゲート: `cabal run quality-gate` が全項目 PASS（977 examples, 0 failures）
+  - [x] P93 完了: 比較演算子の連鎖 `1 < x < 10`
+  - [x] P93 実装: `Expr` に `ComparisonChainExpr` を追加
+  - [x] P93 実装: `ParseExpr` で連鎖比較を解析し、単一比較は `BinaryExpr`、連鎖は `ComparisonChainExpr` を生成
+  - [x] P93 実装: AST 評価で各オペランドを一度だけ評価し短絡評価
+  - [x] P93 実装: VM 評価で一時変数を用いたバイトコード生成
+  - [x] P93 構造対応: `ParseComparisonItem` / `CompileComparisonChain` / `CompileComparisonChainConfig` / `CompileComparisonChainBodyResult` を分離し 200 行制限と positional-args を遵守
+  - [x] P93 テスト: `RunSourceVmPart6Spec` / `ParseProgramPart15Spec` に連鎖比較のケースを追加
+  - [x] P93 品質ゲート: `cabal run quality-gate` が全項目 PASS（983 examples, 0 failures）
+- 2026-11-03
+  - [x] P88 完了: `**` 累乗演算子
+  - [x] P88 実装: `BinaryOperator` に `PowerOperator` を追加し、字句・構文・評価・VM 各経路で対応
+  - [x] P88 実装: `**` の字句解析を `DoubleStarToken` に統一し、既存の `**kwargs` / `**` 展開 / `**rest` も `DoubleStarToken` で受理
+  - [x] P88 実装: `**` を右結合かつ `*` `/` より高い優先度で解析
+  - [x] P88 実装: 整数指数は整数値、負指数は浮動小数値として評価
+  - [x] P88 構造対応: `EvalExprBinaryPower` / `EvalBinaryOpPower` / `EvalBinaryOpDivide` を分離し 200 行制限を遵守
+  - [x] P88 テスト: `RunSourceVmSpec` に整数累乗・右結合・負指数のケースを追加
+  - [x] P88 品質ゲート: `cabal run quality-gate` が全項目 PASS（953 examples, 0 failures）
+- 2026-11-03
+  - [x] P87 完了: コンテキストマネージャへの Python らしい例外情報渡し
+  - [x] P87 実装: `LoadPendingExceptionClass` / `LoadPendingExceptionMessage` 命令を追加
+  - [x] P87 実装: `ExecutePendingExceptionInstruction` で生の例外値からクラス名・メッセージを抽出
+  - [x] P87 実装: `CompileWithStmt` の例外時 `__exit__` 呼び出しでクラス名・メッセージを渡す
+  - [x] P87 実装: `ExecuteOneInstruction` の例外命令分岐を `isExceptionInstruction` ガードに集約
+  - [x] P87 テスト: `RunSourceVmSpec` の `__exit__` テストを `ValueError` / `boom` 出力に更新
+  - [x] P87 品質ゲート: `cabal run quality-gate` が全項目 PASS（950 examples, 0 failures）
+- 2026-11-03
+  - [x] P86 完了: コンテキストマネージャの例外情報引数
+  - [x] P86 実装: `CompileWithStmt` が `with` 本文の例外を `__exit__` の exc_type / exc_value へ渡すことを確認
+  - [x] P86 テスト: `RunSourceVmSpec` に `__exit__` が例外情報を受け取って出力するケースを追加
+  - [x] P86 テスト: `RunSourceVmSpec` に `__exit__` 内で別の例外を raise して元の例外を置き換えるケースを追加
+  - [x] P86 品質ゲート: `cabal run quality-gate` が全項目 PASS（950 examples, 0 failures）
+  - [x] P100 完了: VM 関数定義 `*args` / `**kwargs` 対応
+  - [x] P100-1: 失敗テストを `RunSourceVmPart6Spec` に追加（`print args` / `print kwargs` / エラーケース）
+  - [x] P100-2: `RunnerVmParityPart1Spec` に可変長引数関数の実行時 parity テストを追加
+  - [x] P100-3: 実装確認: VM の `BindCallArguments` が既に `*args` / `**kwargs` を正しく束縛
+  - [x] P100-4: keyword-only 引数（`def f(*args, b):`）は AST/VM 共通で parse error とし、未対応を固定
+  - [x] P100-5: 全テスト PASS
+  - [x] P100-6: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P101 完了: VM walrus 演算子 `:=` 対応
+  - [x] P101-1: 失敗テストを `RunSourceVmPart6Spec` に追加（print / if 条件 / リスト内包 / while 条件 / 算術式 / スコープ漏れ防止）
+  - [x] P101-2: `RunnerVmParityPart1Spec` に walrus 実行時 parity テストを追加
+  - [x] P101-3: 実装確認: VM の `CompileExprAt` が既に `WalrusExpr` を `値評価 + DupTop + StoreName` としてコンパイル
+  - [x] P101-4: 全テスト PASS（1022 examples, 0 failures）
+  - [x] P101-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P102 完了: VM リスト内包表記の網羅化
+  - [x] P102-1: 失敗テストを `RunSourceVmPart3Spec` に追加（dict 反復 / tuple 反復 / int=range / 文字列反復の型エラー / 関数本体内 / ネスト内包）
+  - [x] P102-2: `RunnerVmParityPart1Spec` にリスト内包表記の実行時 parity テストを追加
+  - [x] P102-3: 実装確認: VM の `ExecuteListComprehension` / `ToForIterable` が dict・tuple・int を反復可能として受理
+  - [x] P102-4: 全テスト PASS（1029 examples, 0 failures）
+  - [x] P102-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P103 完了: VM 数値組み込み関数の追加
+  - [x] P103-1: 失敗テストを `RunSourceVmPart7Spec` に追加（各関数の正常系・型エラー・引数個数エラー）
+  - [x] P103-2: `CallNumericBuiltin` / `CallNumericBuiltinConfig` を新規追加し、`CallBuiltin` からディスパッチ
+  - [x] P103-3: 数値リスト変換を `NumberPairs` に共通化し、`CallCollectionBuiltin` の `sort` からも再利用
+  - [x] P103-4: `abs` / `min` / `max` / `sum` / `sorted` を VM-only 組み込みとして実装
+  - [x] P103-5: 全テスト PASS（1060 examples, 0 failures）
+  - [x] P103-6: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P104 完了: VM 変換組み込み関数の追加
+  - [x] P104-1: `RunSourceVmPart8Spec` に正常系・型エラー・値エラー・引数個数エラーのテストを追加
+  - [x] P104-2: `CallConversionBuiltin` / `CallConversionBuiltinConfig` を新規追加し `CallBuiltin` からディスパッチ
+  - [x] P104-3: `str` / `int` / `float` を VM-only 組み込みとして実装
+  - [x] P104-4: 全テスト PASS
+  - [x] P104-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P105 完了: VM コンストラクタ組み込み関数の追加
+  - [x] P105-1: `RunSourceVmPart9Spec` に正常系・型エラー・値エラー・引数個数エラーのテストを追加
+  - [x] P105-2: `CallConstructorBuiltin` / `CallConstructorBuiltinConfig` を新規追加し `CallBuiltin` からディスパッチ
+  - [x] P105-3: `list` / `tuple` / `dict` を VM-only 組み込みとして実装
+  - [x] P105-4: `dict` は重複キーを後勝ちで更新、不正な要素は Value/Type error
+  - [x] P105-5: 全テスト PASS（1107 examples, 0 failures）
+  - [x] P105-6: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P106 完了: VM iterable 組み込み関数の追加
+  - [x] P106-1: `RunSourceVmPart10Spec` に enumerate / zip の正常系・エラー系テストを追加
+  - [x] P106-2: `IterableItems` を共通化し `CallConstructorBuiltin` からも再利用
+  - [x] P106-3: `CallIterableBuiltin` / `CallIterableBuiltinConfig` を新規追加
+  - [x] P106-4: `CallBuiltin` のディスパッチを `firstJust` で平坦化
+  - [x] P106-5: `enumerate` / `zip` を VM-only 組み込みとして実装
+  - [x] P106-6: 全テスト PASS（1127 examples, 0 failures）
+  - [x] P106-7: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P107 完了: VM 文字列組み込み関数の追加
+  - [x] P107-1: `RunSourceVmPart11Spec` に split / join / lower / upper / strip / replace のテストを追加
+  - [x] P107-2: `CallStringBuiltin` / `CallStringBuiltinConfig` を新規追加し `CallBuiltin` からディスパッチ
+  - [x] P107-3: メソッド構文（`s.split(',')` / `sep.join(xs)`）も関数呼び出しへデシュガーされて動作
+  - [x] P107-4: 全テスト PASS（1163 examples, 0 failures）
+  - [x] P107-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P108 完了: VM 文字列検索・判定組み込み関数の追加
+  - [x] P108-1: `RunSourceVmPart12Spec` に startswith / endswith / find / count のテストを追加
+  - [x] P108-2: `CallStringBuiltin` に4関数を追加し、2引数文字列関数のエラー処理を共通化
+  - [x] P108-3: 全テスト PASS（1189 examples, 0 failures）
+  - [x] P108-4: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P109 完了: VM any/all 組み込み関数の追加
+  - [x] P109-1: `RunSourceVmPart13Spec` に any / all の正常系・エラー系テストを追加
+  - [x] P109-2: `CallIterableBuiltin` に any / all を追加し、`expectTruthy` を再利用
+  - [x] P109-3: list/tuple/string/dict キーを受理し、空列の仕様を固定
+  - [x] P109-4: 全テスト PASS（1207 examples, 0 failures）
+  - [x] P109-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P110 完了: VM round/chr/ord 組み込み関数の追加
+  - [x] P110-1: `RunSourceVmPart14Spec` に round / chr / ord の正常系・エラー系テストを追加
+  - [x] P110-2: `round` は banker's rounding（偶数への丸め）と負の ndigits に対応
+  - [x] P110-3: `chr` / `ord` は Unicode コードポイント変換として実装
+  - [x] P110-4: 全テスト PASS（1234 examples, 0 failures）
+  - [x] P110-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P111 完了: VM sort/sorted の文字列対応
+  - [x] P111-1: `RunSourceVmPart15Spec` に文字列ソートと混合型エラーのテストを追加
+  - [x] P111-2: `StringItems` を共通化し `min` / `max` / `join` からも再利用
+  - [x] P111-3: `sorted` / `sort` は文字列リストを辞書順でソート
+  - [x] P111-4: 全テスト PASS（1241 examples, 0 failures）
+  - [x] P111-5: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+  - [x] P113 完了: VM リスト・辞書メソッドの追加
+  - [x] P113-1: `RunSourceVmPart16Spec` に index / count / copy / fromkeys / popitem のテストを追加
+  - [x] P113-2: `CallCollectionMethodBuiltin` を追加し、`CallBuiltin` からディスパッチ
+  - [x] P113-3: `count` はリストと文字列の両方を受け付ける
+  - [x] P113-4: メソッド構文（`xs.index(1)` / `d.copy()`）の動作を固定
+  - [x] P113-5: 全テスト PASS（1272 examples, 0 failures）
+  - [x] P113-6: 品質ゲート再実行（`cabal run quality-gate` 全項目 PASS）
+- 2026-11-03
+  - [x] P85 完了: `try/finally` 構文と finally 節での例外置き換え
+  - [x] P85 実装: `ParseCompoundStmt` で `except` 節なしの `try/finally` を解析可能に
+  - [x] P85 実装: `CompileTryExcept` で except 節が空の場合に finally 開始位置へ直接ジャンプするディスパッチを生成
+  - [x] P85 実装: `TryExceptDispatchPlan` を追加してタプルを排除
+  - [x] P85 テスト: `RunSourceVmSpec` に `try/finally` の発生・置き換え・実行順序ケースを追加
+  - [x] P85 品質ゲート: `cabal run quality-gate` が全項目 PASS（948 examples, 0 failures）
+- 2026-11-03

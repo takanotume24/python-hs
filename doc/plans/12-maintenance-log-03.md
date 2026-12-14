@@ -1,0 +1,192 @@
+# 12 メンテナンス記録（3/5）
+
+[plans.md](../../plans.md) に戻る
+
+以下は前のファイルからの続きです。
+
+  - [x] P12開始/完了: VM専用で `match/case`（値/OR/シーケンス/マッピング/ガードの最小対応）を導入し、同日内にテスト・実装・品質ゲートまで完了
+  - [x] P12継続: `Pattern` / `MatchStmt` を追加し、`ParsePattern` / `ParseMatchStmt` / `CompileMatch` / `MatchPatternBindings` を実装
+  - [x] P12継続: 構造制約対応として `ExecuteMatchPattern` を分離し、`RunInstructions` の 200 行制約超過を解消
+  - [x] P12継続: 品質ゲート再実行（`cabal test` 717 examples green / `cabal run check-structure` pass / warning 0）を確認
+  - [x] P8完了: `import` 拡張（`import`/`import as`/`from import`/dotted path）を lexer/parser/AST/VM へ導入し、VM 実行で `math` 組み込み + ローカル `.py` import を有効化
+  - [x] P8完了: `runFile` の VM 経路に探索パス注入（実行ファイルディレクトリ）を導入し、ローカルモジュール解決を実運用導線で固定
+  - [x] P8完了: 品質ゲート再実行（`cabal test`: 695 examples green / `cabal run check-structure`: pass）を確認
+  - [x] P4継続: GHC 9.14.1 で `RunnerCaseCoverageReportSpec` が `check-runner-case-coverage` 未検出となる差分を解消するため、test-suite の `build-tool-depends` に `python-hs:check-runner-case-coverage` を追加
+  - [x] P4継続: ツールチェーン最新化のスコープを開始し、`ghcup` で `ghc 9.14.1` / `cabal-install 3.16.1.0` を導入
+  - [x] P4継続: `ghcup set` でデフォルトを `ghc 9.14.1` / `cabal 3.16.1.0` へ切替し、`ghc --version` / `cabal --version` で反映を確認
+  - [x] P4継続: 最新ツールチェーンで品質ゲート（`cabal test` / `cabal run check-structure`）を再実行して互換性を確認
+  - [x] P4継続: 言語仕様最新化のスコープを開始し、`default-language` を `Haskell2010` から `GHC2021` へ更新する方針を確定
+  - [x] P4継続: 互換性を事前検証（`cabal test --ghc-options='-XGHC2021'` 686 examples green / `cabal run check-structure --ghc-options='-XGHC2021'` pass）
+  - [x] P4継続: `python-hs.cabal` の library/executable/test-suite の `default-language` を `GHC2021` に統一
+  - [x] P4継続: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で更新後のグリーン維持を確認
+  - [x] P7継続: `README` に import 範囲（`math` のみ受理、他モジュールは `Import error`）を追記してMVP境界を明確化
+  - [x] P7継続: `CLISpec` に VM `runFile` 経路の負系（`math.sqrt("x")` 型エラー / `import os` 未対応モジュール）を追加し、MVP境界を固定
+  - [x] P7継続: `CLISpec` に VM `runFile` 経路の `math.sin/cos/tan/log/exp/e` 受け入れケースを追加し、math最小セットを実行導線で固定
+  - [x] P7継続: `CLISpec` に VM `runFile` 経路の `import math` 受け入れケースを追加し、実運用導線で仕様を固定
+  - [x] P7開始: VM専用方針を `plans.md` に反映し、AST parity 拡張を今回スコープ外へ明確化
+  - [x] P7継続: 失敗テスト先行で `ScanTokensCoreSpec` / `ParseProgramSpec` / `RunSourceVmSpec` に `import math` と巨大整数ケースを追加
+  - [x] P7継続: `IntValue` を `Integer` へ置換し、巨大整数リテラル/演算を VM 経路で実行可能化
+  - [x] P7継続: `import math` 最小導線（lexer/parser/AST/VM compile）と `math.sqrt/sin/cos/tan/log/exp/pi/e` を実装
+  - [x] P7継続: 構造制約対応として `ParseIfTail` / `RangeValues` / `CallCollectionBuiltin` / `CallMathBuiltin` へ責務分離し、200行制約を回復
+  - [x] P7継続: 品質ゲート再実行（`cabal test` 682 examples green / `cabal run check-structure` pass）を確認
+  - [x] P6継続: `processVmSubmission` の単発式フォールバックを `print __python_hs_repl_repr__(expr)` へ変更し、VM REPL の表示を repr 互換化
+  - [x] P6継続: VM内部組み込み `__python_hs_repl_repr__` を追加し、`valueToReplOutput` を利用して REPL 表示文字列を生成
+  - [x] P6継続: `CLISpec` に VM REPL の repr 表示ケース（string/dict）を追加し、失敗テスト先行でグリーン化
+  - [x] P6継続: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で 678 examples green を確認
+  - [x] P6継続: `RunnerCaseCoverageReportSpec` に `check-runner-case-coverage` 実行テストを追加し、欠落ありで `ExitFailure 1`・欠落なしで `ExitSuccess` を固定
+  - [x] P6継続: `README` の使い方へ VM 起動手順を追記（`cabal run ... -- --engine vm` と環境変数指定）
+  - [x] P6継続: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で 677 examples green を確認
+  - [x] P6継続: `python-hs --engine ast|vm [file]` を追加し、`--engine vm` でREPL起動できるよう修正（未知値は `ast` へフォールバック）
+  - [x] P6継続: VM REPL の単発式入力を `processVmSubmission` で検出し、式行のみ `print <expr>` へフォールバックして評価可能化
+  - [x] P6継続: `CLISpec` に `--engine vm` 起動ケースと VM REPL 単発式ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P6継続: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で 675 examples green を確認
+  - [x] P6継続: `check-runner-case-coverage` に欠落判定（`COUNT PARITY`/`COUNT VM` > 0）を追加し、欠落時に `exitFailure` する品質ゲートへ更新
+  - [x] P6継続: `RunnerCaseCoverageHasMissing` を追加し、件数0/非0判定のユニットテスト（3件）を失敗テスト先行で追加してグリーン化
+  - [x] P6継続: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で 673 examples green を確認
+  - [x] P6開始: REPL の `PYTHON_HS_RUNNER_ENGINE=vm` 未対応ガードを撤廃し、`replEvalLines` / `startRepl` の両経路で VM 実行（逐次入力・複文確定・EOF flush・エラー継続）を有効化
+  - [x] P6開始: `PythonHS.CLI.ProcessVmSubmission` を追加し、受理済みソース再実行 + 出力差分抽出で REPL の VM 状態保持（代入→参照）を実装
+  - [x] P6開始: `CLISpec` の VM REPL ケースを「未対応メッセージ」から「状態保持で評価成功」へ更新し、失敗テスト先行でグリーン化
+  - [x] P6開始: 品質ゲート再実行（`cabal test` / `cabal run check-structure`）で全通過を確認
+  - [x] P5継続: interactive REPL executable テストの `python-hs` 解決を `getBinDir` 起点の近傍探索へ拡張し、Nixサンドボックス下でも `posix_spawnp: python-hs` を再発させない実行経路へ修正
+  - [x] P5継続: `PYTHON_HS_SKIP_INTERACTIVE_REPL_TESTS` への依存を撤廃した状態で品質ゲートを再実行（`cabal run check-structure` / `cabal test` / `nix flake check -L path:.`）し、スキップなしで全通過を確認
+  - [x] P5継続: `CLISpec` の interactive REPL executable テストで `python-hs` 実行パスを `Paths_python_hs.getBinDir` から解決するよう更新し、コマンド探索の外部 `PATH` 依存を除去
+  - [x] P5継続: `flake.nix` の `preCheck` で設定していた `PYTHON_HS_SKIP_INTERACTIVE_REPL_TESTS=1` を削除し、スキップなしで `nix flake check` を通す構成へ修正
+  - [x] P5継続: `nix flake check` で `check-runner-case-coverage` が `python-hs` 実行ファイルを見つけられず失敗したため、`flake.nix` の当該checkを `pythonHsWithChecks` 依存へ修正して `preCheck` の `PYTHON_HS_SKIP_INTERACTIVE_REPL_TESTS=1` を有効化
+  - [x] P5継続: `check-structure` も同様に `pythonHsWithChecks` 依存へ揃え、Nixサンドボックス下での REPL 実行テスト失敗（`posix_spawnp: python-hs`）を回避
+  - [x] P5継続: `PythonHS.Runner.RunnerCaseCoverageReport` の `tail` 使用による `-Wx-partial` 警告を除去（パターンマッチへ置換）
+  - [x] P5継続: VM縦スライス33として `flake.nix` の `checks` に `check-runner-case-coverage` を追加し、`RunnerEdgeSpec` / `RunnerVmParitySpec` / `RunSourceVmSpec` の3ファイルを固定入力として検証するよう統合
+  - [x] P5継続: `README` の Flake check 説明を更新し、検証内容を「テスト + 構造チェック + runner case coverage」へ同期
+  - [x] P5継続: `nix flake check` 実行でNix経路の品質ゲートを確認
+- 2026-03-01
+  - [x] P11開始/完了: VM専用で `try` の複数 `except` 節を導入し、同日内にテスト・実装・品質ゲートまで完了
+  - [x] P11継続: `ParseExceptSuites` を新設して `except:` 節収集を分離し、`ParseStatement` の構造制約超過（206行）を解消
+  - [x] P11継続: 失敗テスト先行で `ParseProgramSpec` / `RunSourceVmSpec` / `CLISpec` に複数 `except` 節ケースを追加し、品質ゲート（`cabal test` 711 examples green / `cabal run check-structure` pass / warning 0）を確認
+  - [x] P10開始/完了: VM専用で `try/except/finally` の `finally` を導入し、同日内にテスト・実装・品質ゲートまで完了
+  - [x] P10継続: `TryExceptStmt` を finally保持対応へ拡張し、`CompileProgram` / `RunInstructions` に finally制御（`PushFinallyHandler` / `RaisePendingError`）を追加
+  - [x] P10継続: 失敗テスト先行で `ScanTokensCoreSpec` / `ParseProgramSpec` / `RunSourceVmSpec` / `CLISpec` に finally ケースを追加し、品質ゲート（`cabal test` 708 examples green / `cabal run check-structure` pass / warning 0）を確認
+  - [x] P9追補: `try/except` が `raise` 以外の runtime error（`print 1 / 0`）も捕捉できるよう `RunInstructions` のエラー捕捉経路を拡張
+  - [x] P9追補: 失敗テスト先行で `RunSourceVmSpec` / `CLISpec` に非`raise` runtime error捕捉ケースを追加してグリーン化
+  - [x] P9追補: 品質ゲート再実行（`cabal test` 704 examples green / `cabal run check-structure` pass / warning 0）を確認
+  - [x] P9開始/完了: VM専用で `try/except` + `raise <expr>` のMVPスコープを開始し、同日内に実装と品質ゲートまで完了
+  - [x] P9継続: 失敗テスト先行で `ScanTokensCoreSpec` / `ParseProgramSpec` / `RunSourceVmSpec` / `CLISpec` に `try` / `except` / `raise` ケースを追加
+  - [x] P9継続: lexer/parser/AST/VM（命令追加とハンドラ制御）を実装し、`raise` 送出と `try/except` 捕捉をVM経路で有効化
+  - [x] P9継続: 構造制約対応として `KeywordOrIdentifier` / `ParseExponent` / `CompileLogicalExpr` / `LookupName` / `PopValues` / `BindDefaults` へ責務分離し、200行制約を維持
+  - [x] P9継続: 品質ゲート再実行（`cabal test` 702 examples green / `cabal run check-structure` pass / warning 0）を確認
+  - [x] P5継続: VM縦スライス32として Haskell製の差分抽出CLI（`check-runner-case-coverage`）を追加し、`PythonHS.Runner.RunnerCaseCoverageReport` に抽出・集合差分・レポート整形ロジックを実装
+  - [x] P5継続: 失敗テスト先行で `Test.Runner.RunnerCaseCoverageReportSpec` を追加し、欠落ケース検出（parity:1, vm:2）の期待値を固定
+  - [x] P5継続: `python-hs.cabal` を更新（library公開モジュール、新規 executable、test-suite module）
+  - [x] P5継続: focused実行（`--match "runnerCaseCoverageReport"`）で追加テストのグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 670 examples green を確認
+  - [x] P5継続: VM縦スライス31として `RunnerEdge` との差分機械抽出を再実行し、VM側のみ欠落していた4ケース（`def f(a, b = 2, c = d)` / `def f(a, b = c, c = 2)` / `print f(a=len(1), b=len(1))` / `print f(1, b=len(1))`）を `RunSourceVmSpec` へ追加
+  - [x] P5継続: focused実行（`--match "mirrors RunnerEdge exact source variants"`）で追補4ケースを含む対象群のグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 669 examples green を確認
+  - [x] P5継続: VM縦スライス30として `RunnerEdge` 前半エッジ残件（unary minus literal/expr/type error、method-call styleの型/位置、builtin count mismatch call-site位置、for range/list/dict代表）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: focused実行（`--match "RunnerEdge"`）で追加ケースを含む対象群のグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 667 examples green を確認
+  - [x] P5継続: VM縦スライス29として `RunnerEdge` の統合成功系残件（if/else+function, if/elif/else, while skip/repeat）と `update({}, 1)` 型エラーケースを `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: focused実行（`--match "RunnerEdge"`）で追加ケースを含む対象群のグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 660 examples green を確認
+  - [x] P5継続: VM縦スライス28として `RunnerEdge` の関数/スコープ境界ケース（function body print + call、default trailing comma、count mismatch 3種、global read/shadow/new-global/branch-global）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: VM実装をAST規約へ整合（暗黙returnを `0` に統一、関数内 `global` を分岐有無にかかわらず関数全域で有効化）
+  - [x] P5継続: 構造制約対応として `collectFunctionGlobalDecls` を `PythonHS.VM.CollectFunctionGlobalDecls` へ責務分離し、`RunInstructions.hs` の200行制約を回復
+  - [x] P5継続: focused実行（`--match "RunnerEdge"`）→品質ゲート（`cabal run check-structure` / `cabal test`）で 654 examples green を確認
+  - [x] P5継続: VM縦スライス27として `RunnerEdge` の lexer 境界（`UnexpectedCharacter '@'`, dedent不整合, 先頭/区切りタブ受理）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: focused実行（`--match "lexer"`）で lexer 境界追加ケースのグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 644 examples green を確認
+  - [x] P5継続: VM縦スライス26として `RunnerEdge` の非keyword parse 境界（`print/global` malformed、`if/def/while/for` body欠落、standalone `elif/else`、先頭インデント、header colon欠落）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: focused実行（`--match "parse"`）で parse 境界追加ケースのグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 639 examples green を確認
+  - [x] P5継続: VM縦スライス25として type annotation 由来 parse 境界（`def f(a: int)` / `def f() -> int`）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: focused実行（`--match "unsupported"`）で追加ケースを含む parse 境界のグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 623 examples green を確認
+  - [x] P5継続: VM縦スライス24として `RunnerEdge` の keyword 由来 parse 境界ケース（mixed keyword→positional、`*[...]` / `**{}`、`*args` / `**kwargs`、`def f(*, a)` / `def f(a, /)`）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: keyword 優先順位残件（duplicate vs second Name、duplicate vs unexpected、unexpected/multiple values vs count mismatch）を parity/VM spec へ追加して固定
+  - [x] P5継続: focused実行（`--match "keyword"` / `--match "unsupported"`）で追加ケースのグリーンを確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 621 examples green を確認
+  - [x] P5継続: VM縦スライス23として `RunnerEdge` の keyword 残件（first duplicate source-order、first keyword eval/Name precedence、multiple values 優先順位、first unexpected source-order）を `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植
+  - [x] P5継続: 実装差分なしで追加ケースが既存VMで満たされることを focused実行（`--match "keyword"`）で確認
+  - [x] P5継続: 品質ゲート再実行（`cabal run check-structure` / `cabal test`）で 608 examples green を確認
+  - [x] P5継続: VM縦スライス22として `RunnerEdge` の default参照/位置ケースを parity/VM spec へ移植（missing識別子位置、composite default位置、leftmost評価順）
+  - [x] P5継続: VM Name error 文言を `undefined identifier` へ統一し、AST/evaluator とエラーメッセージ規約を整合
+  - [x] P5継続: focused実行（`--match "default"`）→全体ゲートで 599 examples green を確認
+  - [x] P5継続: VM縦スライス21として default競合ケースを `RunSourceVmSpec` / `RunnerVmParitySpec` に拡張（`duplicate/unexpected` vs default builtin keyword rejection）
+  - [x] P5継続: default評価位置ケース（`b = 1 / 0`）と count mismatch 優先ケース（`print f(1)`）を parity に追加してAST/VM一致を固定
+  - [x] P5継続: 実装差分なしで既存VMが仕様を満たすことを focused実行（`--match "default"`）と全体ゲートで確認
+  - [x] P5継続: VM縦スライス20として `RunnerEdge` の keyword 優先順位ケースを `RunSourceVmSpec` / `RunnerVmParitySpec` へ移植拡張
+  - [x] P5継続: 追加ケース（`len(x=missing)`, `d.update(k=1)`, `d.update(k=len(1))`, `f(1, a=2, b=3)`, `f(1,2,b=3,a=4)`, `f(b=len(1))`）で AST/VM 一致を固定
+  - [x] P5継続: 実装差分なしでグリーン維持を確認（仕様固定の回帰拡張）
+  - [x] P5継続: VM縦スライス19として `CallExpr` の引数コードを `CallFunction` 命令へ遅延保持し、実行時に左から評価する方式へ更新
+  - [x] P5継続: builtin 呼び出しで keyword 引数を検出した場合、引数式評価より先に rejection を返す優先順位へ整合
+  - [x] P5継続: user-defined 呼び出しで duplicate keyword を値式評価前に検出する優先順位へ整合
+  - [x] P5継続: `EvaluateBuiltinArgs` / `EvaluateUserArgs` に責務分離し、構造制約（1ファイル1トップレベル関数/200行）と警告ゼロを維持
+  - [x] P5継続: `RunSourceVmSpec` / `RunnerVmParitySpec` に precedence ケース（`len(x=len(1))`, `f(a=1, a=len(1))`）を追加して失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス18として keyword 引数エラー系（duplicate/unexpected/multiple values/builtin keyword拒否）を `RunSourceVmSpec` に追加
+  - [x] P5継続: `RunnerVmParitySpec` に keyword 引数エラー系ケースを追加し、AST/VM のエラー互換を固定
+  - [x] P5継続: 重点実行（`--match "keyword argument"`, `--match "multiple values for parameter"`）で失敗テスト先行を確認し、そのままグリーンを維持
+  - [x] P5継続: VM縦スライス17として `CallFunction` 命令に引数種別メタデータ（positional/keyword）を追加し、keyword 呼び出し束縛をVM実行器で実装
+  - [x] P5継続: `PythonHS.VM.BindCallArguments` を追加し、duplicate/unexpected/multiple values/count mismatch の束縛エラー規約をVM経路へ導入
+  - [x] P5継続: `PythonHS.VM.CompileCallArgsAt` / `PythonHS.VM.FirstKeywordArg` へ責務分離し、`check-structure` の200行制約を維持
+  - [x] P5継続: `RunSourceVmSpec` / `RunnerVmParitySpec` に keyword 呼び出し成功ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス16として `FunctionDefDefaultsStmt` を命令化し、default引数の省略呼び出しをVMで実行可能化
+  - [x] P5継続: `CallFunction` 実行で default 式評価（呼び出し時評価・前段引数参照・副作用出力伝播）を追加
+  - [x] P5継続: `RunSourceVmSpec` / `RunnerVmParitySpec` / `CLISpec` に default 引数ケースを追加・更新し、失敗テスト先行でグリーン化
+  - [x] P5継続: `ResolveRunnerEngine` を追加して engine 解決ロジックを共有化（`runFile` / REPL）
+  - [x] P5継続: `replEvalLines` / `startRepl` は `PYTHON_HS_RUNNER_ENGINE=vm` で未対応メッセージを返すガードを追加（REPLの環境保持・repr互換維持のため）
+  - [x] P5継続: `CLISpec` に REPL `vm` 指定時の未対応メッセージケースを追加
+  - [x] P5継続: `RunnerEngine` / `runSourceWithEngine` を追加し、AST/VM 実行経路を関数レベルで切替可能化
+  - [x] P5継続: `CLI.RunFile` が `PYTHON_HS_RUNNER_ENGINE` を参照して `ast`（既定）/`vm` を切替する最小スイッチを導入
+  - [x] P5継続: `CLISpec` に runFile の `vm` 切替ケースと未知値時の `ast` フォールバックケースを追加
+  - [x] P5継続: `RunnerVmParitySpec` を20ケースへ拡張し、`runSource` と `runSourceVm` の一致範囲を RunnerCore/Edge 対応済み領域へ拡大
+  - [x] P5継続: `RunnerVmParitySpec` のケースを15件へ拡張（trailing comma, float, nested pass, method-call style builtin, range拡張, runtime/lexer/parse error）
+  - [x] P5継続: VM縦スライス14として `Test.Runner.RunnerVmParitySpec` を追加し、`runSource` と `runSourceVm` の結果一致をMVPサブセットで固定
+  - [x] P5継続: parity 対象を代入/制御構文/関数/for/break-continue/global/複合代入/list・dict builtin/代表エラーへ拡張
+  - [x] P5継続: VM縦スライス13として dict 系 builtin（`clear` / `keys` / `get` / `update` / `setdefault` / `values` / `items`）を追加
+  - [x] P5継続: `RunSourceVmSpec` に dict 系 builtin の成功系・代表エラー系を追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス12として `remove` / `insert` / `pop` の builtin dispatch を追加
+  - [x] P5継続: `RunSourceVmSpec` に list/dict の `pop` と `remove`/`insert` 成功系・代表エラー系を追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス11として `append` / `sort` / `reverse` の builtin dispatch を追加
+  - [x] P5継続: `RunSourceVmSpec` に list builtin 成功系と型/引数エラーの代表ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス10として `len` / `bool` / `range` の builtin dispatch を `CallFunction` に追加
+  - [x] P5継続: `PythonHS.VM.CallBuiltin` を新設し、引数個数/型エラー文言と `range` step=0 エラーを既存規約へ整合
+  - [x] P5継続: `RunSourceVmSpec` に builtin 成功系（`len`/`bool`/`range`）と代表エラー系を追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス9として `DeclareGlobal` を導入し、関数内 `global` 宣言の代入先をグローバル環境へ反映
+  - [x] P5継続: 複合代入文を `LoadName + ApplyBinary + StoreName` へコンパイルし、VM実行器で評価可能化
+  - [x] P5継続: `RunSourceVmSpec` に複合代入と関数内 `global` 更新ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス8として `break` / `continue` をループ文脈付きコンパイルで導入し、ループ外使用時のエラー文言を互換化
+  - [x] P5継続: `LoopGuard` 命令を導入し、`while` / `for` の反復上限（`maxLoopIterations`）をVM実行器で強制
+  - [x] P5継続: `RunSourceVmSpec` に `break/continue` 制御と反復上限境界（2000/2001）ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス7として `ForSetup` / `ForNext` 命令を導入し、`for in int/list/dict` をVMで実行可能化
+  - [x] P5継続: `ListExpr` / `DictExpr` を `BuildList` / `BuildDict` 命令へコンパイルし、for反復対象の式互換を拡張
+  - [x] P5継続: `RunSourceVmSpec` に for反復成功系と iterable型エラーケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス6として `ApplyUnaryMinus` / `ApplyNot` 命令を導入し、単項演算をVMで実行可能化
+  - [x] P5継続: `RunSourceVmSpec` に単項演算（`-x`, `not 0/1/None`）ケースを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス5として `CompileProgram` の式コンパイルをインデックス追跡化し、`and`/`or` をジャンプ命令ベースの厳密短絡へ更新
+  - [x] P5継続: `RunSourceVmSpec` に短絡時の右辺未評価（副作用なし）テストを追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス4として `ApplyBinary` 命令を導入し、算術/比較/論理二項演算を実行器で評価可能化
+  - [x] P5継続: `FloatExpr` / `NoneExpr` を `CompileProgram` でVM定数へ変換し、VM式カバレッジを拡張
+  - [x] P5継続: `RunSourceVmSpec` に float演算・比較・論理演算の失敗テストを先行追加してグリーン化
+  - [x] P5継続: VM縦スライス3として `def`/`call`/`return` の命令（`DefineFunction` / `CallFunction` / `ReturnTop`）を導入
+  - [x] P5継続: `PythonHS.VM.RunInstructions` に関数フレーム実行（ローカル引数束縛・戻り値スタック復帰）を追加
+  - [x] P5継続: `RunSourceVmSpec` に関数定義・呼び出し成功系を追加し、失敗テスト先行でグリーン化
+  - [x] P5継続: VM縦スライス2として `if` / `while` のジャンプ命令（`JumpIfFalse` / `Jump`）を導入
+  - [x] P5継続: `PythonHS.VM.CompileProgram` を制御構文対応し、`RunSourceVmSpec` に `if/else`・`while` 成功系を追加して固定
+  - [x] 警告修正: `PythonHS.VM.RunInstructions` の truthiness 判定を全 `Value` コンストラクタ網羅へ修正
+  - [x] P5開始: VM基盤導入マイルストーンを開始（MVP互換・並行運用）
+  - [x] P5初回実装: `PythonHS.RunSourceVm` / `PythonHS.VM.*` を追加し、代入・`print`・`+` の最小実行をVM経路で実装
+  - [x] P5初回テスト: `Test.VM.RunSourceVmSpec` を追加して失敗テスト先行→実装でグリーン化
+  - [x] Runner拡張: `PythonHS.Runner` から `runSourceVm` を公開
+  - [x] 運用ルール更新: 行数上限違反の解消で空行削除を禁止し、責務分離による別ファイル化を `AGENTS.md` に明記
+  - [x] ドキュメント整合: `README` の float 関連仕様（literal形式、数値演算、`bool`/`sort`）を実装現状へ更新
+  - [x] 追補（float互換）: 実行系で `1.` / `.5` / `1e3` / `1.2e-3` を固定する Eval/Runner テストを追加
+  - [x] 不具合修正（float literal）: parser の `read` 失敗を回避するため `FloatToken` を正規化（先頭/末尾ドット補正）し、`1.` 実行時クラッシュを解消
+  - [x] 追補（float互換）: `sort` を数値リスト（int/float混在）対応へ拡張し、非数値要素時は `Type error: sort expects list of number` を返す仕様で Eval/Runner テストを固定
+  - [x] 追補（float互換）: `bool(0.0)==0` / `bool(0.5)==1` を Eval/Runner テストで固定し、builtin `bool` を `FloatValue` 対応
+  - [x] 品質ゲート再確認（追補後）: `cabal test`（514 examples）/ `cabal run check-structure` 成功
+  - [x] P4完了: `float` 導入を完了（Lexer/Parser/AST/Evaluator/Runner）し、`cabal test`（514 examples）と `cabal run check-structure` を通過
+  - [x] 仕様固定（float literal）: `1.23` / `1.` / `.5` / 指数表記（`1e3`, `1.2e-3`）を受理することを Lexer/Parser テストで固定
+  - [x] 仕様固定（数値演算）: `/` は実数除算、`//` は床除算、`%` は float 含む数値同士で評価可能とし、ゼロ除算メッセージ規約を維持
+  - [x] 仕様固定（混在比較）: `int` と `float` の `== != < > <= >=` は暗黙昇格で評価することを Eval テストで固定
+  - [x] 回帰防止（字句境界）: `1.append(2)` を `1.` と誤字句化しないことを Lexer テストで固定
+  - [x] 仕様差分反映（Runner）: `/` と `/=` の期待出力を `3.5` / `4.0` へ更新
+  - [x] P4スコープ拡張: `float` 導入マイルストーンを開始（literal拡張・評価規則更新・テスト再固定）
+  - [x] P4開始: 計画管理の主軸を「P3機能追加」から「仕様整合と品質維持」へ移行

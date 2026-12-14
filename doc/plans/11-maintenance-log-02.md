@@ -1,0 +1,192 @@
+# 11 メンテナンス記録（2/5）
+
+[plans.md](../../plans.md) に戻る
+
+以下は前のファイルからの続きです。
+
+  - [x] P84 完了: ユーザー定義例外クラスの継承対応
+  - [x] P84 実装: `HandleExceptionInstruction` でローカル環境とグローバル環境を統合してクラス定義を参照
+  - [x] P84 実装: `ExecutePendingExceptionInstruction` でエラー文字列のクラス名から基底クラスを辿って一致判定
+  - [x] P84 テスト: `RunSourceVmSpec` に `class MyError(ValueError): ...` の捕捉・非一致伝播ケースを追加
+  - [x] P84 品質ゲート: `cabal run quality-gate` が全項目 PASS（945 examples, 0 failures）
+- 2026-11-03
+  - [x] P83 完了: ユーザー定義例外の print 表現と Exception/BaseException 捕捉
+  - [x] P83 実装: `ValueToOutput` で `InstanceValue` の `message` 属性がある場合はそれを出力
+  - [x] P83 テスト: `RunSourceVmSpec` にユーザー定義例外を `except Exception as` / `except BaseException as` で捕捉するケースを追加
+  - [x] P83 品質ゲート: `cabal run quality-gate` が全項目 PASS（943 examples, 0 failures）
+- 2026-11-03
+  - [x] P82 完了: ユーザー定義例外クラスの raise
+  - [x] P82 実装: `RaiseTopError` で `InstanceValue` を `ClassName: message` 形式に変換
+  - [x] P82 実装: `ExecutePendingExceptionInstruction` で未知のクラス名に対して `ClassName: ` プレフィックスマッチを使用
+  - [x] P82 テスト: `RunSourceVmSpec` にユーザー定義例外クラスの発生・捕捉ケースを追加
+  - [x] P82 品質ゲート: `cabal run quality-gate` が全項目 PASS（941 examples, 0 failures）
+- 2026-11-03
+  - [x] P81 完了: VM 例外エイリアス束縛と bare raise
+  - [x] P81 実装: `RaiseStmt` の `raiseStmtExpr` を `Maybe Expr` に変更し、bare raise をサポート
+  - [x] P81 実装: `except ... as e` で生の例外値（`ExceptionValue` 等）を `e` に束縛
+  - [x] P81 実装: bare `raise` を `RaisePendingException` 命令で元の例外を再発生
+  - [x] P81 テスト: `RunSourceVmSpec` / `ParseProgramSpec` に `except ... as` と bare raise のケースを追加
+  - [x] P81 品質ゲート: `cabal run quality-gate` が全項目 PASS（939 examples, 0 failures）
+- 2026-11-03
+  - [x] P80 完了: VM 組み込み例外クラスの網羅的対応
+  - [x] P80 実装: P79 の `ExceptionValue` 機構を `ValueError` 以外の `TypeError` / `NameError` / `AttributeError` に拡張
+  - [x] P80 テスト: `RunSourceVmSpec` に `raise TypeError(...)`, `raise NameError(...)`, `raise AttributeError(...)`, `except Exception`, `except BaseException` のケースを追加
+  - [x] P80 品質ゲート: `cabal run quality-gate` が全項目 PASS（936 examples, 0 failures）
+- 2026-11-03
+  - [x] P79 完了: VM 組み込み例外クラスの最小対応
+  - [x] P79 実装: `Value` に `ExceptionValue` を追加し、`ValueError("msg")` 形式の raise を `Value error: msg` として生成
+  - [x] P79 実装: `CallExceptionClassBuiltin` で `ValueError` / `TypeError` 等の組み込み例外クラス呼び出しを `ExceptionValue` へ構築
+  - [x] P79 実装: `RaiseTopError` で `ExceptionValue` からクラス対応のエラー文字列を生成
+  - [x] P79 テスト: `RunSourceVmSpec` に `raise ValueError(...)` の発生・捕捉・非一致伝播ケースを追加
+  - [x] P79 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-03
+  - [x] P78 完了: VM 例外処理の回帰強化
+  - [x] P78 テスト: `RunSourceVmSpec` に nested try・関数呼び出し内発生エラー・except 節内再送出・try/except 内 return のケースを追加
+  - [x] P78 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-03
+  - [x] P77 完了: VM try/except/else と例外ディスパッチャの再設計
+  - [x] P77 実装: parser / AST / コンパイルに `try/except/else` の `else` 節を追加
+  - [x] P77 実装: `RunInstructions` を1命令ずつ再帰するループに再設計し、pop 後の raise 等で誤再ディスパッチしないように修正
+  - [x] P77 実装: `PushExceptionHandler` / `PushFinallyHandler` / `PushWithHandler` / `PopExceptionHandler` / `RaiseTop` / 各制御命令を `Right 次状態` 返却形に統一
+  - [x] P77 実装: `ReturnTop` / `Halt` をループ停止条件として扱う
+  - [x] P77 テスト: `RunInstructionsSpec` を追加し、例外ハンドラ pop 後の raise・typed except 複数節・tracer 一致を回帰固定
+  - [x] P77 テスト: `RunSourceVmSpec` の else 節 raise 位置を `6:3` に修正
+  - [x] P77 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P76 完了: VM multiple except types
+  - [x] P76 実装: `except` の型指定を単一名または `(A, B)` の括弧リスト（`as` エイリアス任意）としてパース
+  - [x] P76 実装: `MatchExceptionType` を型名リストに対応させ、リスト内のいずれかの型に一致したら捕捉
+  - [x] P76 テスト: `RunSourceVmSpec` に括弧リスト捕捉／エイリアス束縛／非一致リスト再送出／順序対応ケースを追加
+  - [x] P76 テスト: `ParseProgramSpec` に括弧リスト except の AST パースケースを追加
+  - [x] P76 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P75 完了: VM assert statement
+  - [x] P75 実装: `assert` 文をパーサ・コンパイル・実行に追加
+  - [x] P75 実装: `AssertTop` 命令と `AssertionError` 検知を追加
+  - [x] P75 テスト: `RunSourceVmSpec` に `assert` と `except AssertionError` のケースを追加
+  - [x] P75 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P74 完了: VM top-level expression statements generalization
+  - [x] P74 実装: `ParseCallStatement` を `ParseExprStatement` に改名し、受理範囲の意図を明確化
+  - [x] P74 設計: 顶部レベル式文の受理を呼び出し・属性アクセスに絞る（REPL の式結果はそのまま）
+  - [x] P74 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P73 完了: VM nested function closure
+  - [x] P73 実装: 外側ローカル変数を closure として capture するための `CreateLambda` 経路を VM コンパイルに追加
+  - [x] P73 実装: ネスト関数を `CreateLambda` + `StoreName` で内側スコープへ登録
+  - [x] P73 テスト: `RunSourceVmSpec` にクロージャ読み出しケースを追加
+  - [x] P73 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P72 完了: VM attribute errors
+  - [x] P72 実装: 属性解決の失敗を `Attribute error:` として返すように `LookupNameWithAttr` を更新
+  - [x] P72 実装: `except AttributeError` を `Attribute error:` 系エラーに対応
+  - [x] P72 テスト: 既有の `del A.x` / `del cls.x` テストを新しい文言に更新し、`AttributeError` 捕捉ケースを追加
+  - [x] P72 品質ゲート: `cabal run quality-gate` が全項目 PASS
+- 2026-11-02
+  - [x] P71 完了: VM top-level expression statements (attribute access)
+  - [x] P71 実装: `ParseCallStatement` で属性アクセス式文（`A.x`）を受理する
+  - [x] P71 設計: 式文として受理する式を呼び出し・属性アクセスに限定し、リテラルは REPL 経路に委譲
+  - [x] P71 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-11-02
+  - [x] P70 完了: VM top-level expression statements
+  - [x] P70 実装: `ExprStmt` を AST / パーサ / コンパイル / 実行に追加
+  - [x] P70 実装: `PopTop` を VM 命令として追加し、式の値を捨てる
+  - [x] P70 構造: `executeStackInstruction` を分離し、`ExecuteOneInstruction` / `ParseStatement` の行数制約超過を解消
+  - [x] P70 テスト: `RunSourceVmSpec` にトップレベルでの `f()` ケースを追加
+  - [x] P70 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-11-02
+  - [x] P69 完了: VM exception catch-all
+  - [x] P69 実装: `except Exception` / `except BaseException` を全例外ベースの catch-all として扱う
+  - [x] P69 実装: `UnboundLocalError` を例外型名としてマッピングし、同名のエラーにも対応
+  - [x] P69 テスト: `RunSourceVmSpec` に catch-all の `Exception` / `BaseException` ケースを追加
+  - [x] P69 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-11-02
+  - [x] P68 完了: VM exception alias scoping
+  - [x] P68 実装: `CompileTryExcept` で `except ... as e` の本体後に `DeleteName e` を挿入し、別名をブロック終了時に解除
+  - [x] P68 実装: モジュールレベルでは `NameError`、関数内では `UnboundLocalError` となることを確認
+  - [x] P68 テスト: `RunSourceVmSpec` にモジュールレベル・関数内の両方のケースを追加
+  - [x] P68 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-31
+  - [x] P67 完了: VM local variable remains local after del
+  - [x] P67 実装: `ExecuteDeleteName` で関数スコープのローカル名を削除した後、`UnboundLocalValue` センチネルを再挿入
+  - [x] P67 実装: 関数スコープで削除済みのローカル名を再参照した場合は `UnboundLocalError`、未束縛のグローバル名削除は `NameError` を維持
+  - [x] P67 テスト: `RunSourceVmSpec` に「関数内で `del x` 後に `x` を参照すると `UnboundLocalError`」ケースを追加
+  - [x] P67 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-31
+  - [x] P66 完了: VM UnboundLocalError
+  - [x] P66 実装: `Value` に `UnboundLocalValue` センチネルを追加し、出力・真偽値処理も更新
+  - [x] P66 実装: `LoadName` で `UnboundLocalValue` を検出して `UnboundLocalError` を返す
+  - [x] P66 実装: `CollectFunctionLocalDecls` で関数内のローカル宣言を収集し、関数先頭でセンチネル初期化
+  - [x] P66 実装: `CollectFunctionGlobalStmtDecls` で `global` 宣言を AST から収集し、ローカル判定から除外
+  - [x] P66 テスト: `RunSourceVmSpec` に「代入前に参照されたローカル変数で `UnboundLocalError`」ケースを追加
+  - [x] P66 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-31
+  - [x] P65 完了: VM delete on attributes
+  - [x] P65 実装: `DelToken` を追加し、`del` をキーワードとして認識
+  - [x] P65 実装: AST / パーサ / コンパイル / 実行に `DeleteStmt` / `DeleteName` を追加
+  - [x] P65 実装: `ExecuteDeleteName` で単純名・属性パスの削除、ClassValue 更新時のグローバル同期を実装
+  - [x] P65 テスト: `RunSourceVmSpec` に `del A.x` / `del a.x` / `@classmethod` 内 `del cls.x` ケースを追加
+  - [x] P65 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P64 完了: VM augmented assignment on attributes
+  - [x] P64 実装: `ParseStatement` に `obj.attr += expr` など6種類の複合代入パターンを追加
+  - [x] P64 確認: 既存の `CompileCompoundAssign` が `LoadName`/`StoreName` で属性パスを扱えるため、VM 側は変更なし
+  - [x] P64 テスト: `RunSourceVmSpec` に `A.x += 1` / `a.x += 1` / `@classmethod` 内 `cls.x += 1` ケースを追加
+  - [x] P64 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P63 完了: VM class attribute / method override precedence
+  - [x] P63 確認: `findClassAttrOrMethod` の MRO 順探索により、サブクラスのメソッド／クラス属性が正しく優先されることをテストで固定
+  - [x] P63 テスト: `RunSourceVmSpec` に「サブクラスメソッドが親クラス属性を上書き」「サブクラス属性が親メソッドを上書き」ケースを追加
+  - [x] P63 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P62 完了: VM class attribute cross-reference and shadowing interactions
+  - [x] P62 実装: `RewriteClassAttrRefs` を追加し、クラス属性定義式内の同クラス属性参照を `A.x` 形式に書き換え
+  - [x] P62 テスト: `RunSourceVmSpec` に `y = x + 1` / グローバル変数参照 / シャドウイング非上書きケースを追加
+  - [x] P62 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P61 完了: VM class attribute reassignment visibility — クラス属性の再束縛がインスタンスに反映
+  - [x] P61 実装: `StoreNameWithAttr` で属性パスのトップレベル時に `envLocals` と `envGlobals` を同期
+  - [x] P61 実装: `ClassValue` 更新時に `classValueName` のグローバル束縛も更新し、`@classmethod` 内からの変更を反映
+  - [x] P61 テスト: `RunSourceVmSpec` に `A.xs = ...` / `cls.xs = ...` / インスタンス生成後の反映ケースを追加
+  - [x] P61 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P60 完了: VM instance attribute shadowing — インスタンス属性がクラス属性をシャドウイング
+  - [x] P60 テスト: `RunSourceVmSpec` に `a.x = 2` でのシャドウイング・他インスタンス非影響・新規属性追加ケースを追加
+  - [x] P60 確認: `StoreNameWithAttr` の `InstanceValue` 経由で既に実装済み
+  - [x] P60 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P59 完了: VM class attribute access from methods — メソッド本体からクラス属性を参照
+  - [x] P59 テスト: `RunSourceVmSpec` に `self.x` / `cls.x` / 継承・オーバーライドケースを追加
+  - [x] P59 確認: P58 の `findClassAttrOrMethod` によりメソッド内からもクラス属性が解決済み
+  - [x] P59 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P58 完了: VM class attribute inheritance — 単一継承でクラス属性を解決
+  - [x] P58 実装: `LookupNameWithAttr` に `findClassAttrOrMethod` ヘルパーを追加し、クラスと基底クラスを MRO 順に走査
+  - [x] P58 実装: `B.x` / `b.x` で `A` のクラス属性を参照可能にし、サブクラスでのオーバーライドも優先
+  - [x] P58 テスト: `RunSourceVmSpec` に継承クラス属性の参照・オーバーライドケースを追加
+  - [x] P58 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-29
+  - [x] P57 完了: VM class attributes — クラス本体の代入文を `ClassValue` の属性として保持
+  - [x] P57 実装: `ClassAttrItem` / `CollectClassAttrs` / `CompileClassAttrs` を追加し、`StoreClassAttr` 命令でクラス属性を格納
+  - [x] P57 実装: `LookupNameWithAttr` でクラス属性参照（`A.x`）とインスタンスからのフォールバック（`a.x`）を追加
+  - [x] P57 実装: `StoreNameWithAttr` でクラス属性更新（`A.x = ...`）を追加
+  - [x] P57 修正: `ExecuteStoreClassAttr` がトップレベルで `envLocals` と `envGlobals` を同期するよう修正
+  - [x] P57 テスト: `RunSourceVmSpec` にクラス属性の参照・更新・インスタンスフォールバックケースを追加
+  - [x] P57 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-28
+  - [x] P56 完了: VM class method binding 拡張 — `@staticmethod` / `@classmethod` を VM に導入
+  - [x] P56-1 実装: `MethodKind` / `MethodNamePair` 型を追加し、`ClassValue` にメソッド種別を保持
+  - [x] P56-1 実装: `CompileClassStmt` がクラス内の `DecoratedStmt` を収集し、`@staticmethod` / `@classmethod` を判別
+  - [x] P56-1/2 実装: `LookupNameWithAttr` / `ExecuteCallFunction` で静的・クラスメソッドの束縛制御を追加
+  - [x] P56 テスト: `RunSourceVmSpec` / `ParseProgramSpec` に `@staticmethod` / `@classmethod` ケースを追加
+  - [x] P56 構造制約対応: `CollectClassMethods` を分離し、`CompileClassStmt` の 200 行制約を維持
+  - [x] P56 品質ゲート: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-10-28
+  - [x] 品質ゲート修復: `ormolu` が `src/PythonHS/VM/ExecuteCheckWithResult.hs` の import 順序で失敗していたため、`ExceptionState` と `ExecuteCheckWithResultConfig` の順序を修正
+  - [x] 状態確認: `cabal run detect-positional-args -- src` がすべてのカテゴリで 0 件を報告し、P54/P55 のリファクタリング目標は達成済み
+  - [x] 品質ゲート再実行: `cabal run quality-gate` が全項目 PASS することを確認
+- 2026-03-02
+  - [x] P19開始/完了: VM専用で `yield` / `yield from` を導入し、同日内にテスト・実装・品質ゲートまで完了
+  - [x] P19継続: lexer/parser/AST に `yield` 構文を追加（`YieldToken`、`YieldStmt`、`YieldFromStmt`、`ParseYieldStmt`）
+  - [x] P19継続: VM コンパイル/実行を拡張し、`yield` を収集型 generator（リスト返却）として `for` 反復へ統合、`yield from` は `extend` 導線で委譲を実装
+  - [x] P19継続: 品質ゲート再実行（`cabal test -j1` 752 examples green / `cabal run check-structure` pass / warning 0）を確認
