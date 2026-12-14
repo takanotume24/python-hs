@@ -2357,6 +2357,16 @@
 - [ ] P155-7: 代表ケース `test___all__.py::AllTest::test_all` の実行時ブロッカー（`__file__` が `./test___all__.py` になり `open` に失敗する）を解消し、stdlib 全体の import チェーンを前進させる
 - [ ] P155-8: パース失敗の診断を体系的に強化する（失敗トークン・キャレット・モジュール連鎖を出力する CLI を追加し、stdlib 全体の未対応構文を集計して Wave を決定）
 
+## 現在のスコープ（P157: stdlib 構文互換 Wave 2）
+- [x] P157-1: 三重引用符 f-string（`f'''...'''` / `f"""..."""`）と `rf` / `fr` 接頭辞を字句解析で扱い、複数行の f-string でも行番号を維持する（`ScanTripleQuotedFString`、`ScanTokensTripleQuoteSpec` / `ScanTokensLiteralPrefixSpec`）
+- [x] P157-2: 数値リテラルのアンダースコア区切り（`10_000`、`1_000.5`、`0xFFFF_FFFF`、指数部）を字句解析で受理し、トークン値から区切りを除去する
+- [x] P157-3: `for` のターゲットで括弧・角括弧付きタプルと `match` / `case` ソフトキーワードを受理し、裸のタプル iterable（`for n in 1, 2, 30:`）を解析する（`ParseForTargets`）
+- [x] P157-4: `with a as x, b as y:` を入れ子の with に展開し、`with cm as (a, b):` を一時名へのタプル展開で受理する
+- [x] P157-5: 辞書内包表記、タプル添字（`C[int, str]`）、式位置の `match`、`yield a, b` を解析できるようにする
+- [x] P157-6: 追加テスト（`ParseProgramForTargetsSpec` / `ParseProgramStdlibSyntaxSpec`）と既存テストを含む全 1999 examples が PASS
+- [ ] P157-7: スライスのステップ（`s[::-1]`）、キーワード専用引数（`def f(*, k)`）、複雑なクラス基底（`class C(namedtuple(...))`）、`with ... as self.attr` など残りの構文ギャップを解消する
+- [ ] P157-8: パース失敗の診断 CLI を追加し、stdlib 全体の未対応構文を継続的に集計する（旧 P155-8）
+
 ## 現在のスコープ（P156: GitHub Actions の Nix 化と品質ゲート高速化）
 - [x] P156-1: GitHub Actions を Nix dev shell（`nix develop`）経由に変更し、`cabal run quality-gate` を実行
 - [x] P156-2: `.gitmodules` の vendor URL を相対 URL 化し、手元の SSH と CI の HTTPS の両方で submodule を取得できるようにする

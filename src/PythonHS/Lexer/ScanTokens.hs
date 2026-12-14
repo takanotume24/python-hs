@@ -9,12 +9,14 @@ import PythonHS.Lexer.ScanRawTripleQuotedString (scanRawTripleQuotedString)
 import PythonHS.Lexer.ScanTokenStep (scanTokenStep)
 import PythonHS.Lexer.ScanTokenStepConfig (ScanTokenStepConfig (..))
 import PythonHS.Lexer.ScanTokenStepResult (ScanTokenStepResult (..))
+import PythonHS.Lexer.ScanTripleQuotedFString (scanTripleQuotedFString)
 import PythonHS.Lexer.ScanTripleQuotedString (scanTripleQuotedString)
 import PythonHS.Lexer.Token (Token (..))
 import PythonHS.Lexer.TokenType
   ( TokenType
       ( DedentToken,
         EOFToken,
+        FStringToken,
         IndentToken,
         LBraceToken,
         LBracketToken,
@@ -70,15 +72,23 @@ scanTokens input = go input 1 1 True [0] [] 0
           let tok = Token {tokenType = NewlineToken, lexeme = "\\n", position = Position {line = ln, column = col}}
            in go rest (ln + 1) 1 True indentStack (tok : acc) bracketDepth
     go src ln col False indentStack acc bracketDepth =
-      case scanRawTripleQuotedString src of
-        Just result -> emitTripleQuotedString result
+      case scanTripleQuotedFString src of
+        Just result -> emitTripleQuotedFString result
         Nothing ->
-          case scanTripleQuotedString src of
+          case scanRawTripleQuotedString src of
             Just result -> emitTripleQuotedString result
-            Nothing -> goToken src ln col indentStack acc bracketDepth
+            Nothing ->
+              case scanTripleQuotedString src of
+                Just result -> emitTripleQuotedString result
+                Nothing -> goToken src ln col indentStack acc bracketDepth
       where
         emitTripleQuotedString result =
           let tok = Token {tokenType = StringToken, lexeme = tripleQuotedStringResultContent result, position = Position {line = ln, column = col}}
+              newLine = ln + tripleQuotedStringResultLineCount result
+              newColumn = tripleQuotedStringResultEndColumn result
+           in go (tripleQuotedStringResultRemaining result) newLine newColumn False indentStack (tok : acc) bracketDepth
+        emitTripleQuotedFString result =
+          let tok = Token {tokenType = FStringToken, lexeme = tripleQuotedStringResultContent result, position = Position {line = ln, column = col}}
               newLine = ln + tripleQuotedStringResultLineCount result
               newColumn = tripleQuotedStringResultEndColumn result
            in go (tripleQuotedStringResultRemaining result) newLine newColumn False indentStack (tok : acc) bracketDepth

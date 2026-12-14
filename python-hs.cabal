@@ -212,6 +212,7 @@ library
     , PythonHS.Lexer.ScanTokenStep
     , PythonHS.Lexer.ScanTokenStepConfig
     , PythonHS.Lexer.ScanTokenStepResult
+    , PythonHS.Lexer.ScanTripleQuotedFString
     , PythonHS.Lexer.ScanTripleQuotedString
     , PythonHS.Lexer.SpanDigits
     , PythonHS.Lexer.TripleQuotedStringResult
@@ -277,6 +278,7 @@ library
     , PythonHS.Parser.ParseSingleParameterResult
     , PythonHS.Parser.ParseExceptSuites
     , PythonHS.Parser.ParseExceptSuitesConfig
+    , PythonHS.Parser.ParseForTargets
     , PythonHS.Parser.ParsePattern
     , PythonHS.Parser.ParsePatternConfig
     , PythonHS.Parser.ParseMatchStmt
@@ -850,6 +852,8 @@ test-suite python-hs-test
     , Test.Parser.ParseProgramParenUnpackSpec
     , Test.Parser.ParseProgramPrintCallSpec
     , Test.Parser.ParseProgramSubscriptAttrAssignSpec
+    , Test.Parser.ParseProgramForTargetsSpec
+    , Test.Parser.ParseProgramStdlibSyntaxSpec
     , Test.Parser.ParseProgramSubscriptUnpackAssignSpec
     , Test.Parser.ParseProgramYieldExpressionSpec
     , Test.Parser.ParseProgramReturnTupleSpec

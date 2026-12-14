@@ -15,6 +15,7 @@ import PythonHS.Lexer.TokenType
         LBraceToken,
         LBracketToken,
         LParenToken,
+        MatchToken,
         MinusToken,
         NoneToken,
         RBraceToken,
@@ -125,6 +126,9 @@ parsePrimary config = do
           Right (ParseResult {parseResultValue = desugarStarredTuple pos items, parseResultRemaining = parseResultRemaining tupleResult})
         _ -> Right tupleResult
     parseAtom (Token IdentifierToken value pos : rest) = Right (ParseResult {parseResultValue = IdentifierExpr {identifierExprName = value, identifierExprPos = pos}, parseResultRemaining = rest})
+    -- @match@ is a soft keyword: at statement start it introduces a match
+    -- statement, but in expression position it is an ordinary name.
+    parseAtom (Token MatchToken value pos : rest) = Right (ParseResult {parseResultValue = IdentifierExpr {identifierExprName = value, identifierExprPos = pos}, parseResultRemaining = rest})
     parseAtom (tok : _) = Left (ExpectedExpression {parseErrorPosition = position tok})
     parseAtom _ = Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
 

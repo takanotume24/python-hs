@@ -45,16 +45,15 @@ parseExprUnpackAssign config = do
           let target = parseResultValue targetResult
               afterTarget = parseResultRemaining targetResult
            in if isAssignableTarget target
-                then
-                  case afterTarget of
-                    Token {tokenType = CommaToken} : afterComma ->
-                      case afterComma of
-                        Token {tokenType = AssignToken} : valueTokens ->
-                          Just (collected ++ [target], valueTokens)
-                        _ -> collectTargets (collected ++ [target]) afterComma
-                    Token {tokenType = AssignToken} : valueTokens ->
-                      Just (collected ++ [target], valueTokens)
-                    _ -> Nothing
+                then case afterTarget of
+                  Token {tokenType = CommaToken} : afterComma ->
+                    case afterComma of
+                      Token {tokenType = AssignToken} : valueTokens ->
+                        Just (collected ++ [target], valueTokens)
+                      _ -> collectTargets (collected ++ [target]) afterComma
+                  Token {tokenType = AssignToken} : valueTokens ->
+                    Just (collected ++ [target], valueTokens)
+                  _ -> Nothing
                 else Nothing
 
     isAssignableTarget target =

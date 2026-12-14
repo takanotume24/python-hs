@@ -28,6 +28,7 @@ import PythonHS.Parser.ParseCompoundStmtConfig (ParseCompoundStmtConfig (..))
 import PythonHS.Parser.ParseError (ParseError (..))
 import PythonHS.Parser.ParseExceptSuites (parseExceptSuites)
 import PythonHS.Parser.ParseExceptSuitesConfig (ParseExceptSuitesConfig (..))
+import PythonHS.Parser.ParseForTargets (parseForTargets)
 import PythonHS.Parser.ParseIfTail (parseIfTail)
 import PythonHS.Parser.ParseIfTailConfig (ParseIfTailConfig (..))
 import PythonHS.Parser.ParseParameters (parseParameters)
@@ -35,6 +36,7 @@ import PythonHS.Parser.ParseParametersResult (ParseParametersResult (..))
 import PythonHS.Parser.ParseResult (ParseResult (..))
 import PythonHS.Parser.ParseSuite (parseSuite)
 import PythonHS.Parser.ParseSuiteConfig (ParseSuiteConfig (..))
+import PythonHS.Parser.ParseTupleValueTail (parseTupleValueTail)
 
 parseCompoundStmt :: ParseCompoundStmtConfig -> Either ParseError (ParseResult Stmt)
 parseCompoundStmt config =
@@ -83,15 +85,14 @@ parseCompoundStmt config =
               Right (ParseResult {parseResultValue = WhileStmt {whileStmtCond = cond, whileStmtBody = bodySuite, whileStmtElse = parseResultValue elseResult, whileStmtPos = pos}, parseResultRemaining = finalRest})
             Token {position = pos'} : _ -> Left (ExpectedExpression {parseErrorPosition = pos'})
             _ -> Left (ExpectedExpression {parseErrorPosition = Position {line = 0, column = 0}})
-        Token {tokenType = ForToken, position = pos} : Token {tokenType = IdentifierToken, lexeme = firstName} : afterFirstTarget -> do
-          let targetsResult = collectForTargets [firstName] afterFirstTarget
-              targets = parseResultValue targetsResult
+        Token {tokenType = ForToken, position = pos} : afterForToken -> do
+          targetsResult <- parseForTargets afterForToken
+          let targets = parseResultValue targetsResult
               afterTargets = parseResultRemaining targetsResult
           case afterTargets of
             Token {tokenType = InToken} : rest -> do
               iterResult <- parseExpr rest
-              let iterExpr = parseResultValue iterResult
-                  afterIter = parseResultRemaining iterResult
+              (iterExpr, afterIter) <- parseTupleValueTail (parseResultValue iterResult) (parseResultRemaining iterResult)
               case afterIter of
                 Token {tokenType = ColonToken} : afterColon -> do
                   suiteResult <- parseSuiteWithStatements afterColon
@@ -136,12 +137,6 @@ parseCompoundStmt config =
     parseSuiteWithStatements tokens = parseSuite (ParseSuiteConfig {parseSuiteStatement = parseCompoundStmtStatement config, parseSuiteTokenStream = tokens})
 
     forTargetTemporaryName = "__python_hs_for_target__"
-
-    collectForTargets names tokens =
-      case tokens of
-        Token {tokenType = CommaToken} : Token {tokenType = IdentifierToken, lexeme = nextName} : rest ->
-          collectForTargets (names ++ [nextName]) rest
-        _ -> ParseResult {parseResultValue = names, parseResultRemaining = tokens}
 
     forLoopVariable targets =
       case targets of

@@ -9,6 +9,8 @@ import PythonHS.Lexer.TokenType
         BytesToken,
         CommaToken,
         EOFToken,
+        FStringToken,
+        FloatToken,
         IdentifierToken,
         IntegerToken,
         LBracketToken,
@@ -42,6 +44,54 @@ spec = describe "scanTokens literal prefixes" $ do
     scanTokens "rb\"a\\n\"\n"
       `shouldBe` Right
         [ Token BytesToken "a\\n" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 8),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes an integer with underscores" $ do
+    scanTokens "10_000\n"
+      `shouldBe` Right
+        [ Token IntegerToken "10000" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 7),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes a radix integer with underscores" $ do
+    scanTokens "0xFFFF_FFFF\n"
+      `shouldBe` Right
+        [ Token IntegerToken "4294967295" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 12),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes a raw f-string" $ do
+    scanTokens "rf'abc'\n"
+      `shouldBe` Right
+        [ Token FStringToken "abc" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 8),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes an fr-prefixed f-string" $ do
+    scanTokens "fr\"abc\"\n"
+      `shouldBe` Right
+        [ Token FStringToken "abc" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 8),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes a triple-quoted raw f-string" $ do
+    scanTokens "rf'''abc'''\n"
+      `shouldBe` Right
+        [ Token FStringToken "abc" (Position 1 1),
+          Token NewlineToken "\\n" (Position 1 12),
+          Token EOFToken "" (Position 2 1)
+        ]
+
+  it "tokenizes a float with underscores" $ do
+    scanTokens "1_000.5\n"
+      `shouldBe` Right
+        [ Token FloatToken "1000.5" (Position 1 1),
           Token NewlineToken "\\n" (Position 1 8),
           Token EOFToken "" (Position 2 1)
         ]

@@ -20,12 +20,13 @@ scanRadixInteger input =
 
     scanRadixDigits :: Char -> Integer -> (Char -> Bool) -> String -> Maybe RadixIntegerScanResult
     scanRadixDigits prefix base isRadixDigit rest =
-      let (digits, remaining) = span isRadixDigit rest
+      let (rawDigits, remaining) = span (\character -> isRadixDigit character || character == '_') rest
+          digits = filter (/= '_') rawDigits
        in if null digits
             then Nothing
             else
               let value = foldl (\accumulator digit -> accumulator * base + fromIntegral (digitToInt digit)) 0 digits
-                  raw = '0' : prefix : digits
+                  raw = '0' : prefix : rawDigits
                in Just
                     RadixIntegerScanResult
                       { radixIntegerScanResultRaw = raw,

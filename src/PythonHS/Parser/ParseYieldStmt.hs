@@ -5,6 +5,7 @@ import PythonHS.Lexer.Token (Token (Token))
 import PythonHS.Lexer.TokenType (TokenType (FromToken))
 import PythonHS.Parser.ParseError (ParseError)
 import PythonHS.Parser.ParseResult (ParseResult (..))
+import PythonHS.Parser.ParseTupleValueTail (parseTupleValueTail)
 import PythonHS.Parser.ParseYieldStmtConfig (ParseYieldStmtConfig (..))
 
 parseYieldStmt :: ParseYieldStmtConfig -> Either ParseError (ParseResult Stmt)
@@ -20,6 +21,5 @@ parseYieldStmt config =
           Right (ParseResult {parseResultValue = YieldFromStmt {yieldFromStmtValue = valueExpr, yieldFromStmtPos = pos}, parseResultRemaining = remaining})
         _ -> do
           result <- parseExprFn tokenStream
-          let valueExpr = parseResultValue result
-              remaining = parseResultRemaining result
+          (valueExpr, remaining) <- parseTupleValueTail (parseResultValue result) (parseResultRemaining result)
           Right (ParseResult {parseResultValue = YieldStmt {yieldStmtValue = valueExpr, yieldStmtPos = pos}, parseResultRemaining = remaining})

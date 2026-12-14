@@ -69,13 +69,13 @@ scanTokenStep config =
               case rest of
                 (nextChar : _)
                   | isDigit nextChar ->
-                      let spanRes = span isDigit rest
+                      let spanRes = span (\ch -> isDigit ch || ch == '_') rest
                           fractionDigits = fst spanRes
                           afterFraction = snd spanRes
                           withFraction = "." ++ fractionDigits
                           ParseExponentResult {parseExponentResultDigits = exponentPart, parseExponentResultRemaining = tailInput} = parseExponent afterFraction
-                          lexeme = withFraction ++ exponentPart
-                       in Right (ScanTokenStepResult (Token FloatToken lexeme (Position ln col)) tailInput (Position ln (col + length lexeme)))
+                          rawLexeme = withFraction ++ exponentPart
+                       in Right (ScanTokenStepResult (Token FloatToken (filter (/= '_') rawLexeme) (Position ln col)) tailInput (Position ln (col + length rawLexeme)))
                 _ -> Right (ScanTokenStepResult (Token DotToken "." (Position ln col)) rest (Position ln (col + 1)))
           | c == '"' || c == '\'' -> case scanQuotedString c rest of
               Just result ->
@@ -87,29 +87,29 @@ scanTokenStep config =
               let raw = radixIntegerScanResultRaw scannedRadix
                in Right (ScanTokenStepResult (Token IntegerToken (radixIntegerScanResultValue scannedRadix) (Position ln col)) (radixIntegerScanResultRemaining scannedRadix) (Position ln (col + length raw)))
           | isDigit c ->
-              let spanResDigits = span isDigit (c : rest)
+              let spanResDigits = span (\ch -> isDigit ch || ch == '_') (c : rest)
                   digits = fst spanResDigits
                   afterDigits = snd spanResDigits
                in case afterDigits of
                     ('.' : afterDot) ->
                       case afterDot of
                         (nextChar : _)
-                          | isAlpha nextChar || nextChar == '_' -> Right (ScanTokenStepResult (Token IntegerToken digits (Position ln col)) afterDigits (Position ln (col + length digits)))
+                          | isAlpha nextChar || nextChar == '_' -> Right (ScanTokenStepResult (Token IntegerToken (filter (/= '_') digits) (Position ln col)) afterDigits (Position ln (col + length digits)))
                         _ ->
-                          let spanResFraction = span isDigit afterDot
+                          let spanResFraction = span (\ch -> isDigit ch || ch == '_') afterDot
                               fractionDigits = fst spanResFraction
                               afterFraction = snd spanResFraction
                               withFraction = digits ++ "." ++ fractionDigits
                               ParseExponentResult {parseExponentResultDigits = exponentPart, parseExponentResultRemaining = tailInput} = parseExponent afterFraction
-                              lexeme = withFraction ++ exponentPart
-                           in Right (ScanTokenStepResult (Token FloatToken lexeme (Position ln col)) tailInput (Position ln (col + length lexeme)))
+                              rawLexeme = withFraction ++ exponentPart
+                           in Right (ScanTokenStepResult (Token FloatToken (filter (/= '_') rawLexeme) (Position ln col)) tailInput (Position ln (col + length rawLexeme)))
                     _ ->
                       let ParseExponentResult {parseExponentResultDigits = exponentPart, parseExponentResultRemaining = tailInput} = parseExponent afterDigits
                        in if null exponentPart
-                            then Right (ScanTokenStepResult (Token IntegerToken digits (Position ln col)) tailInput (Position ln (col + length digits)))
+                            then Right (ScanTokenStepResult (Token IntegerToken (filter (/= '_') digits) (Position ln col)) tailInput (Position ln (col + length digits)))
                             else
-                              let lexeme = digits ++ exponentPart
-                               in Right (ScanTokenStepResult (Token FloatToken lexeme (Position ln col)) tailInput (Position ln (col + length lexeme)))
+                              let rawLexeme = digits ++ exponentPart
+                               in Right (ScanTokenStepResult (Token FloatToken (filter (/= '_') rawLexeme) (Position ln col)) tailInput (Position ln (col + length rawLexeme)))
           | (c == 'r' || c == 'R'),
             (prefixB : quoteChar : afterPrefix) <- rest,
             prefixB == 'b' || prefixB == 'B',
@@ -127,6 +127,20 @@ scanTokenStep config =
                 Just result ->
                   let rawContent = quotedStringContent result
                    in Right (ScanTokenStepResult (Token BytesToken rawContent (Position ln col)) (quotedStringRemaining result) (Position ln (col + length rawContent + 4)))
+                Nothing -> Left (UnexpectedCharacter {unexpectedChar = quoteChar})
+          | (c == 'r' || c == 'R'),
+            (prefixF : quoteChar : afterPrefix) <- rest,
+            prefixF == 'f' || prefixF == 'F',
+            quoteChar == '"' || quoteChar == '\'' ->
+              case scanFString quoteChar afterPrefix of
+                Just (strContent, tailInput) -> Right (ScanTokenStepResult (Token FStringToken strContent (Position ln col)) tailInput (Position ln (col + length strContent + 4)))
+                Nothing -> Left (UnexpectedCharacter {unexpectedChar = quoteChar})
+          | (c == 'f' || c == 'F'),
+            (prefixR : quoteChar : afterPrefix) <- rest,
+            prefixR == 'r' || prefixR == 'R',
+            quoteChar == '"' || quoteChar == '\'' ->
+              case scanFString quoteChar afterPrefix of
+                Just (strContent, tailInput) -> Right (ScanTokenStepResult (Token FStringToken strContent (Position ln col)) tailInput (Position ln (col + length strContent + 4)))
                 Nothing -> Left (UnexpectedCharacter {unexpectedChar = quoteChar})
           | (c == 'r' || c == 'R'),
             (quoteChar : afterPrefix) <- rest,

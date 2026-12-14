@@ -59,6 +59,13 @@ parseDictDisplay config =
     parseSetTail _ (tok : _) = Left (ExpectedExpression {parseErrorPosition = position tok})
     parseSetTail _ _ = Left (ExpectedExpression {parseErrorPosition = Position 0 0})
 
+    parseDictTail pairs forTokens@(Token ForToken _ _ : _) =
+      case pairs of
+        [entry@DictEntry {}] -> do
+          let comprehensionValue = DictExpr {dictExprEntries = [entry], dictExprPos = parseDictDisplayPos config}
+          comprehensionResult <- parseDictDisplayComprehension config comprehensionValue forTokens
+          Right (ParseResult {parseResultValue = parseResultValue comprehensionResult, parseResultRemaining = parseResultRemaining comprehensionResult})
+        _ -> Left (ExpectedExpression {parseErrorPosition = Position 0 0})
     parseDictTail pairs (Token CommaToken _ _ : rest) =
       case rest of
         Token RBraceToken _ _ : afterBrace -> Right (ParseResult {parseResultValue = desugarStarredDict (parseDictDisplayPos config) pairs, parseResultRemaining = afterBrace})
